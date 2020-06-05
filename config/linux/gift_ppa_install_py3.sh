@@ -8,28 +8,28 @@ set -e
 
 # Dependencies for running dfvfs, alphabetized, one per line.
 # This should not include packages only required for testing or development.
-PYTHON3_DEPENDENCIES="libbde-python3
-                      libewf-python3
-                      libfsapfs-python3
-                      libfsntfs-python3
-                      libfvde-python3
-                      libfwnt-python3
-                      libluksde-python3
-                      libqcow-python3
-                      libsigscan-python3
-                      libsmdev-python3
-                      libsmraw-python3
-                      libvhdi-python3
-                      libvmdk-python3
-                      libvshadow-python3
-                      libvslvm-python3
-                      python3-cffi
-                      python3-cryptography
-                      python3-dfdatetime
-                      python3-dtfabric
-                      python3-idna
-                      python3-pytsk3
-                      python3-yaml";
+PYTHON_DEPENDENCIES="libbde-python3
+                     libewf-python3
+                     libfsapfs-python3
+                     libfsntfs-python3
+                     libfvde-python3
+                     libfwnt-python3
+                     libluksde-python3
+                     libqcow-python3
+                     libsigscan-python3
+                     libsmdev-python3
+                     libsmraw-python3
+                     libvhdi-python3
+                     libvmdk-python3
+                     libvshadow-python3
+                     libvslvm-python3
+                     python3-cffi
+                     python3-cryptography
+                     python3-dfdatetime
+                     python3-dtfabric
+                     python3-idna
+                     python3-pytsk3
+                     python3-yaml";
 
 # Additional dependencies for running tests, alphabetized, one per line.
 TEST_DEPENDENCIES="python3-coverage
@@ -76,7 +76,7 @@ DEBUG_DEPENDENCIES="libbde-dbg
 
 sudo add-apt-repository ppa:gift/dev -y
 sudo apt-get update -q
-sudo apt-get install -y ${PYTHON3_DEPENDENCIES}
+sudo apt-get install -y ${PYTHON_DEPENDENCIES}
 
 if [[ "$*" =~ "include-debug" ]]; then
     sudo apt-get install -y ${DEBUG_DEPENDENCIES}
