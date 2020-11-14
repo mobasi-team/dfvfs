@@ -23,6 +23,7 @@ class HFSFileEntryTest(shared_test_lib.BaseTestCase):
   """Tests the HFS file entry."""
 
   _IDENTIFIER_A_DIRECTORY = 18
+  _IDENTIFIER_A_FILE = 19
   _IDENTIFIER_A_LINK = 22
   _IDENTIFIER_ANOTHER_FILE = 21
 
@@ -109,7 +110,7 @@ class HFSFileEntryTest(shared_test_lib.BaseTestCase):
   def testGetFileEntryByPathSpec(self):
     """Tests the GetFileEntryByPathSpec function."""
     path_spec = hfs_path_spec.HFSPathSpec(
-        identifier=19, parent=self._raw_path_spec)
+        identifier=self._IDENTIFIER_A_FILE, parent=self._raw_path_spec)
     file_entry = self._file_system.GetFileEntryByPathSpec(path_spec)
 
     self.assertIsNotNone(file_entry)

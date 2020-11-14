@@ -17,6 +17,8 @@ from tests import test_lib as shared_test_lib
 class APFSFileSystemTest(shared_test_lib.BaseTestCase):
   """Tests the APFS file entry."""
 
+  _IDENTIFIER_PASSWORDS_TXT = 20
+
   def setUp(self):
     """Sets up the needed objects used throughout the test."""
     self._resolver_context = context.Context()
@@ -56,7 +58,8 @@ class APFSFileSystemTest(shared_test_lib.BaseTestCase):
 
     path_spec = path_spec_factory.Factory.NewPathSpec(
         definitions.TYPE_INDICATOR_APFS, location='/passwords.txt',
-        identifier=20, parent=self._apfs_container_path_spec)
+        identifier=self._IDENTIFIER_PASSWORDS_TXT,
+        parent=self._apfs_container_path_spec)
     self.assertTrue(file_system.FileEntryExistsByPathSpec(path_spec))
 
     path_spec = path_spec_factory.Factory.NewPathSpec(
@@ -74,7 +77,8 @@ class APFSFileSystemTest(shared_test_lib.BaseTestCase):
     file_system.Open(self._apfs_path_spec)
 
     path_spec = path_spec_factory.Factory.NewPathSpec(
-        definitions.TYPE_INDICATOR_APFS, identifier=20,
+        definitions.TYPE_INDICATOR_APFS,
+        identifier=self._IDENTIFIER_PASSWORDS_TXT,
         parent=self._apfs_container_path_spec)
 
     file_entry = file_system.GetFileEntryByPathSpec(path_spec)
@@ -85,7 +89,8 @@ class APFSFileSystemTest(shared_test_lib.BaseTestCase):
 
     path_spec = path_spec_factory.Factory.NewPathSpec(
         definitions.TYPE_INDICATOR_APFS, location='/passwords.txt',
-        identifier=20, parent=self._apfs_container_path_spec)
+        identifier=self._IDENTIFIER_PASSWORDS_TXT,
+        parent=self._apfs_container_path_spec)
     file_entry = file_system.GetFileEntryByPathSpec(path_spec)
 
     self.assertIsNotNone(file_entry)
