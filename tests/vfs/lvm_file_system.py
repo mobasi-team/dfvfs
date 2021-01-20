@@ -33,7 +33,7 @@ class LVMFileSystemTest(shared_test_lib.BaseTestCase):
     """Cleans up the needed objects used throughout the test."""
     self._resolver_context.Empty()
 
-  # vslvminfo fuse/lvm.raw
+  # vslvminfo lvm.raw
   #
   # Linux Logical Volume Manager (LVM) information:
   # Volume Group (VG):
