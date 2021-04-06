@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Tests for the VHD image path specification implementation."""
+"""Tests for the Virtual Hard Disk image path specification implementation."""
 
 import unittest
 
@@ -10,7 +10,7 @@ from tests.path import test_lib
 
 
 class VHDIPathSpecTest(test_lib.PathSpecTestCase):
-  """Tests for the VHD image path specification implementation."""
+  """Tests for the Virtual Hard Disk image path specification implementation."""
 
   def testInitialize(self):
     """Tests the path specification initialization."""
