@@ -20,7 +20,8 @@ class NTFSDataStreamTest(shared_test_lib.BaseTestCase):
   def testIsDefault(self):
     """Test the IsDefault function."""
     test_data_stream = ntfs_data_stream.NTFSDataStream(None)
-    self.assertTrue(test_data_stream.IsDefault())
+    result = test_data_stream.IsDefault()
+    self.assertTrue(result)
 
 
 if __name__ == '__main__':
