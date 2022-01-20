@@ -3,7 +3,7 @@
 
 from dfvfs.lib import definitions
 from dfvfs.lib import errors
-from dfvfs.lib import lvm
+from dfvfs.lib import lvm_helper
 from dfvfs.vfs import file_entry
 from dfvfs.vfs import lvm_directory
 
@@ -90,6 +90,7 @@ class LVMFileEntry(file_entry.FileEntry):
           self._name = 'lvm{0:d}'.format(volume_index + 1)
         else:
           self._name = ''
+
     return self._name
 
   @property
@@ -114,7 +115,7 @@ class LVMFileEntry(file_entry.FileEntry):
     Returns:
       LVMFileEntry: parent file entry or None if not available.
     """
-    volume_index = lvm.LVMPathSpecGetVolumeIndex(self.path_spec)
+    volume_index = lvm_helper.LVMPathSpecGetVolumeIndex(self.path_spec)
     if volume_index is None:
       return None
 

@@ -19,6 +19,7 @@ class LVMFileEntryTest(shared_test_lib.BaseTestCase):
   def setUp(self):
     """Sets up the needed objects used throughout the test."""
     self._resolver_context = context.Context()
+
     test_path = self._GetTestFilePath(['lvm.raw'])
     self._SkipIfPathNotExists(test_path)
 

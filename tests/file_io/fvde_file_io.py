@@ -94,9 +94,6 @@ class FVDEFileWithPathSpecCredentialsTest(test_lib.ImageFileTestCase):
         definitions.TYPE_INDICATOR_FVDE, parent=self._tsk_partition_path_spec,
         password=self._FVDE_PASSWORD)
 
-    resolver.Resolver.key_chain.SetCredential(
-        self._fvde_path_spec, 'password', self._FVDE_PASSWORD)
-
   def testOpenCloseInode(self):
     """Test the open and close functionality using an inode."""
     self._TestOpenCloseInode(self._fvde_path_spec)

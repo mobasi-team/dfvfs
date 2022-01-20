@@ -5,7 +5,7 @@ import pyvslvm
 
 from dfvfs.lib import definitions
 from dfvfs.lib import errors
-from dfvfs.lib import lvm
+from dfvfs.lib import lvm_helper
 from dfvfs.path import lvm_path_spec
 from dfvfs.resolver import resolver
 from dfvfs.vfs import file_system
@@ -79,7 +79,7 @@ class LVMFileSystem(file_system.FileSystem):
     Returns:
       bool: True if the file entry exists.
     """
-    volume_index = lvm.LVMPathSpecGetVolumeIndex(path_spec)
+    volume_index = lvm_helper.LVMPathSpecGetVolumeIndex(path_spec)
 
     # The virtual root file has no corresponding volume index but
     # should have a location.
@@ -99,7 +99,7 @@ class LVMFileSystem(file_system.FileSystem):
     Returns:
       LVMFileEntry: a file entry or None if not available.
     """
-    volume_index = lvm.LVMPathSpecGetVolumeIndex(path_spec)
+    volume_index = lvm_helper.LVMPathSpecGetVolumeIndex(path_spec)
 
     # The virtual root file has no corresponding volume index but
     # should have a location.
@@ -127,9 +127,10 @@ class LVMFileSystem(file_system.FileSystem):
     Returns:
       pyvslvm.logical_volume: a LVM logical volume or None if not available.
     """
-    volume_index = lvm.LVMPathSpecGetVolumeIndex(path_spec)
+    volume_index = lvm_helper.LVMPathSpecGetVolumeIndex(path_spec)
     if volume_index is None:
       return None
+
     return self._vslvm_volume_group.get_logical_volume(volume_index)
 
   def GetLVMVolumeGroup(self):
