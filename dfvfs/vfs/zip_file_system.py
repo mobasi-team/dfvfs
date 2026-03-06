@@ -30,6 +30,9 @@ class ZipFileSystem(file_system.FileSystem):
     """
     super(ZipFileSystem, self).__init__(resolver_context, path_spec)
     self._file_object = None
+    self._zip_info_indices_by_projected_location = {}
+    self._zip_info_indices_by_stored_location = {}
+    self._zip_infos = []
     self._zip_file = None
     self.encoding = encoding
 
@@ -41,7 +44,69 @@ class ZipFileSystem(file_system.FileSystem):
     """
     self._zip_file.close()
     self._zip_file = None
+    self._zip_infos = []
+    self._zip_info_indices_by_projected_location = {}
+    self._zip_info_indices_by_stored_location = {}
     self._file_object = None
+
+  def _CreatePathSpecForZipInfo(self, parent_path_spec, zip_info_index):
+    """Creates a path specification for a ZIP info index."""
+    zip_info = self._zip_infos[zip_info_index]
+    stored_location = getattr(zip_info, 'filename', None)
+    location = self._GetProjectedLocation(stored_location)
+
+    return zip_path_spec.ZipPathSpec(
+        location=location, parent=parent_path_spec, entry_index=zip_info_index,
+        stored_location=stored_location)
+
+  def _GetProjectedLocation(self, stored_location):
+    """Retrieves the projected location for a stored ZIP location."""
+    if not stored_location:
+      return self.LOCATION_ROOT
+
+    location = self.JoinPath([stored_location])
+    if (stored_location.endswith(self.PATH_SEPARATOR) and
+        location != self.LOCATION_ROOT):
+      location += self.PATH_SEPARATOR
+
+    return location
+
+  def _GetZipInfoIndicesByPathSpec(self, path_spec):
+    """Retrieves ZIP info indices for a path specification."""
+    entry_index = getattr(path_spec, 'entry_index', None)
+    stored_location = getattr(path_spec, 'stored_location', None)
+    location = getattr(path_spec, 'location', None)
+
+    if entry_index is not None:
+      if entry_index < 0 or entry_index >= len(self._zip_infos):
+        return []
+
+      if stored_location is not None:
+        zip_info = self._zip_infos[entry_index]
+        if getattr(zip_info, 'filename', None) != stored_location:
+          return []
+
+      return [entry_index]
+
+    if stored_location is not None:
+      return list(
+          self._zip_info_indices_by_stored_location.get(stored_location, []))
+
+    if location is None:
+      return []
+
+    return list(
+        self._zip_info_indices_by_projected_location.get(location, []))
+
+  def _HasDescendantByLocation(self, location):
+    """Determines if a projected location has descendants."""
+    for projected_location in self._zip_info_indices_by_projected_location:
+      path_segment, _ = self.GetPathSegmentAndSuffix(
+          location, projected_location)
+      if path_segment:
+        return True
+
+    return False
 
   def _Open(self, mode='rb'):
     """Opens the file system object defined by path specification.
@@ -71,6 +136,19 @@ class ZipFileSystem(file_system.FileSystem):
 
     self._file_object = file_object
     self._zip_file = zip_file
+    self._zip_infos = list(zip_file.infolist())
+
+    for zip_info_index, zip_info in enumerate(self._zip_infos):
+      stored_location = getattr(zip_info, 'filename', None)
+      if not stored_location:
+        continue
+
+      self._zip_info_indices_by_stored_location.setdefault(
+          stored_location, []).append(zip_info_index)
+
+      projected_location = self._GetProjectedLocation(stored_location)
+      self._zip_info_indices_by_projected_location.setdefault(
+          projected_location, []).append(zip_info_index)
 
   def FileEntryExistsByPathSpec(self, path_spec):
     """Determines if a file entry for a path specification exists.
@@ -90,20 +168,10 @@ class ZipFileSystem(file_system.FileSystem):
     if len(location) == 1:
       return True
 
-    try:
-      self._zip_file.getinfo(location[1:])
+    if self._GetZipInfoIndicesByPathSpec(path_spec):
       return True
-    except KeyError:
-      pass
 
-    # Check if location could be a virtual directory.
-    for name in self._zip_file.namelist():
-      # The ZIP info name does not have the leading path separator as
-      # the location string does.
-      if name.startswith(location[1:]):
-        return True
-
-    return False
+    return self._HasDescendantByLocation(location)
 
   def GetFileEntryByPathSpec(self, path_spec):
     """Retrieves a file entry for a path specification.
@@ -124,11 +192,18 @@ class ZipFileSystem(file_system.FileSystem):
           self._resolver_context, self, path_spec, is_root=True,
           is_virtual=True)
 
-    kwargs = {}
-    try:
-      kwargs['zip_info'] = self._zip_file.getinfo(location[1:])
-    except KeyError:
-      kwargs['is_virtual'] = True
+    zip_info_indices = self._GetZipInfoIndicesByPathSpec(path_spec)
+    if zip_info_indices:
+      if len(zip_info_indices) > 1:
+        raise errors.PathSpecError('Ambiguous ZIP path specification.')
+
+      zip_info_index = zip_info_indices[0]
+      path_spec = self._CreatePathSpecForZipInfo(
+          getattr(path_spec, 'parent', None), zip_info_index)
+      kwargs = {'zip_info': self._zip_infos[zip_info_index]}
+
+    else:
+      kwargs = {'is_virtual': True}
 
     return zip_file_entry.ZipFileEntry(
         self._resolver_context, self, path_spec, **kwargs)
@@ -171,6 +246,11 @@ class ZipFileSystem(file_system.FileSystem):
       raise errors.PathSpecError('Invalid location in path specification.')
 
     if len(location) > 1:
-      return self._zip_file.getinfo(location[1:])
+      zip_info_indices = self._GetZipInfoIndicesByPathSpec(path_spec)
+      if len(zip_info_indices) > 1:
+        raise errors.PathSpecError('Ambiguous ZIP path specification.')
+
+      if zip_info_indices:
+        return self._zip_infos[zip_info_indices[0]]
 
     return None

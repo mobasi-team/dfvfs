@@ -5,10 +5,12 @@
 import unittest
 
 from dfvfs.lib import definitions
+from dfvfs.lib import errors
 from dfvfs.path import factory as path_spec_factory
 from dfvfs.resolver import context
 from dfvfs.vfs import zip_file_system
 
+from tests import archive_test_lib
 from tests import test_lib as shared_test_lib
 
 
@@ -139,6 +141,60 @@ class ZIPFileSystemTest(shared_test_lib.BaseTestCase):
     self.assertIsNotNone(file_entry)
     self.assertEqual(file_entry.name, 'syslog')
 
+  def testGetFileEntryByPathSpecWithArchiveIdentity(self):
+    """Tests archive-identity-aware file entry lookup."""
+    test_path = archive_test_lib.CreateZIPArchive(self, [
+        ('/missing.txt', b'alpha'),
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two'),
+        ('dir/child.txt', b'child')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/',
+        parent=test_os_path_spec)
+
+    file_system = zip_file_system.ZipFileSystem(
+        self._resolver_context, test_zip_path_spec)
+    self.assertIsNotNone(file_system)
+
+    file_system.Open()
+
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/dup.txt',
+        stored_location='dup.txt', entry_index=1, parent=test_os_path_spec)
+    file_entry = file_system.GetFileEntryByPathSpec(path_spec)
+
+    self.assertIsNotNone(file_entry)
+    self.assertEqual(file_entry.path_spec.entry_index, 1)
+    self.assertEqual(file_entry.path_spec.stored_location, 'dup.txt')
+
+  def testGetFileEntryByPathSpecOnAmbiguousProjectedPath(self):
+    """Tests ambiguous projected-path lookup fails loudly."""
+    test_path = archive_test_lib.CreateZIPArchive(self, [
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/',
+        parent=test_os_path_spec)
+
+    file_system = zip_file_system.ZipFileSystem(
+        self._resolver_context, test_zip_path_spec)
+    self.assertIsNotNone(file_system)
+
+    file_system.Open()
+
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/dup.txt',
+        parent=test_os_path_spec)
+
+    with self.assertRaises(errors.PathSpecError):
+      file_system.GetFileEntryByPathSpec(path_spec)
+
   def testGetRootFileEntry(self):
     """Test the get root file entry functionality."""
     file_system = zip_file_system.ZipFileSystem(
@@ -151,6 +207,31 @@ class ZIPFileSystemTest(shared_test_lib.BaseTestCase):
 
     self.assertIsNotNone(file_entry)
     self.assertEqual(file_entry.name, '')
+
+  def testFileEntryExistsByPathSpecOnLeadingSlashMember(self):
+    """Tests file entry lookup on a leading-slash member."""
+    test_path = archive_test_lib.CreateZIPArchive(self, [
+        ('/missing.txt', b'alpha'),
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two'),
+        ('dir/child.txt', b'child')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/',
+        parent=test_os_path_spec)
+
+    file_system = zip_file_system.ZipFileSystem(
+        self._resolver_context, test_zip_path_spec)
+    self.assertIsNotNone(file_system)
+
+    file_system.Open()
+
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/missing.txt',
+        parent=test_os_path_spec)
+    self.assertTrue(file_system.FileEntryExistsByPathSpec(path_spec))
 
   # TODO: add tests for GetZipInfoByPathSpec function.
 

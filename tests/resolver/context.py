@@ -10,6 +10,7 @@ from dfvfs.lib import definitions
 from dfvfs.lib import errors
 from dfvfs.path import factory as path_spec_factory
 from dfvfs.path import fake_path_spec
+from dfvfs.path import zip_path_spec
 from dfvfs.resolver import context
 from dfvfs.resolver import resolver
 from dfvfs.vfs import fake_file_system
@@ -36,6 +37,34 @@ class ContextTest(shared_test_lib.BaseTestCase):
 
     cached_object = resolver_context.GetFileObject(path_spec)
     self.assertEqual(cached_object, file_object)
+
+  def testCacheFileObjectWithDistinctArchiveIdentity(self):
+    """Tests caching file-like objects for distinct archive members."""
+    resolver_context = context.Context()
+
+    self.assertEqual(len(resolver_context._file_object_cache), 0)
+
+    parent_path_spec = fake_path_spec.FakePathSpec(location='/archive.zip')
+    first_path_spec = zip_path_spec.ZipPathSpec(
+        location='/dup.txt', stored_location='dup.txt', entry_index=0,
+        parent=parent_path_spec)
+    second_path_spec = zip_path_spec.ZipPathSpec(
+        location='/dup.txt', stored_location='dup.txt', entry_index=1,
+        parent=parent_path_spec)
+
+    first_file_object = fake_file_io.FakeFile(
+        resolver_context, first_path_spec, b'one')
+    second_file_object = fake_file_io.FakeFile(
+        resolver_context, second_path_spec, b'two')
+
+    resolver_context.CacheFileObject(first_path_spec, first_file_object)
+    resolver_context.CacheFileObject(second_path_spec, second_file_object)
+
+    self.assertEqual(len(resolver_context._file_object_cache), 2)
+    self.assertEqual(
+        resolver_context.GetFileObject(first_path_spec), first_file_object)
+    self.assertEqual(
+        resolver_context.GetFileObject(second_path_spec), second_file_object)
 
   def testCacheFileSystem(self):
     """Tests the cache file system object functionality."""

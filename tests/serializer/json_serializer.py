@@ -9,6 +9,7 @@ from dfvfs.path import os_path_spec
 from dfvfs.path import qcow_path_spec
 from dfvfs.path import tsk_path_spec
 from dfvfs.path import vshadow_path_spec
+from dfvfs.path import zip_path_spec
 from dfvfs.serializer import json_serializer as serializer
 
 from tests import test_lib as shared_test_lib
@@ -57,6 +58,29 @@ class JsonPathSpecSerializerTest(shared_test_lib.BaseTestCase):
     self.assertEqual(
         sorted(path_spec_dict.items()),
         sorted(self._tsk_path_spec_dict.items()))
+
+  def testReadAndWriteSerializedArchiveIdentity(self):
+    """Tests JSON serialization of archive member identity fields."""
+    test_file = self._GetTestFilePath(['syslog.zip'])
+    self._SkipIfPathNotExists(test_file)
+
+    os_path_spec_object = os_path_spec.OSPathSpec(location=test_file)
+    test_path_spec = zip_path_spec.ZipPathSpec(
+        location='/syslog', stored_location='syslog', entry_index=3,
+        parent=os_path_spec_object)
+
+    serialized_path_spec = serializer.JsonPathSpecSerializer.WriteSerialized(
+        test_path_spec)
+
+    self.assertIsNotNone(serialized_path_spec)
+
+    path_spec = serializer.JsonPathSpecSerializer.ReadSerialized(
+        serialized_path_spec)
+
+    self.assertIsNotNone(path_spec)
+    self.assertEqual(path_spec.location, '/syslog')
+    self.assertEqual(path_spec.stored_location, 'syslog')
+    self.assertEqual(path_spec.entry_index, 3)
 
 
 if __name__ == '__main__':

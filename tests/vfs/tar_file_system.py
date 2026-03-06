@@ -9,6 +9,7 @@ from dfvfs.path import factory as path_spec_factory
 from dfvfs.resolver import context
 from dfvfs.vfs import tar_file_system
 
+from tests import archive_test_lib
 from tests import test_lib as shared_test_lib
 
 
@@ -148,6 +149,31 @@ class TARFileSystemTest(shared_test_lib.BaseTestCase):
 
     self.assertIsNotNone(file_entry)
     self.assertEqual(file_entry.name, '')
+
+  def testFileEntryExistsByPathSpecOnLeadingSlashMember(self):
+    """Tests file entry lookup on a leading-slash member."""
+    test_path = archive_test_lib.CreateTARArchive(self, [
+        ('/missing.txt', b'alpha'),
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two'),
+        ('dir/child.txt', b'child')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_tar_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/',
+        parent=test_os_path_spec)
+
+    file_system = tar_file_system.TARFileSystem(
+        self._resolver_context, test_tar_path_spec)
+    self.assertIsNotNone(file_system)
+
+    file_system.Open()
+
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/missing.txt',
+        parent=test_os_path_spec)
+    self.assertTrue(file_system.FileEntryExistsByPathSpec(path_spec))
 
 
 if __name__ == '__main__':

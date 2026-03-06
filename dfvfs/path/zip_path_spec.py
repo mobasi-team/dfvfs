@@ -11,7 +11,9 @@ class ZipPathSpec(location_path_spec.LocationPathSpec):
 
   TYPE_INDICATOR = definitions.TYPE_INDICATOR_ZIP
 
-  def __init__(self, location=None, parent=None, **kwargs):
+  def __init__(
+      self, location=None, parent=None, entry_index=None,
+      stored_location=None, **kwargs):
     """Initializes a path specification.
 
     Note that the zip file path specification must have a parent.
@@ -29,6 +31,23 @@ class ZipPathSpec(location_path_spec.LocationPathSpec):
 
     super(ZipPathSpec, self).__init__(
         location=location, parent=parent, **kwargs)
+    self.entry_index = entry_index
+    self.stored_location = stored_location
+
+  @property
+  def comparable(self):
+    """str: comparable representation of the path specification."""
+    comparable_string = f'location: {self.location:s}'
+
+    if self.stored_location is not None:
+      comparable_string = ''.join([
+          comparable_string, f', stored_location: {self.stored_location:s}'])
+
+    if self.entry_index is not None:
+      comparable_string = ''.join([
+          comparable_string, f', entry_index: {self.entry_index:d}'])
+
+    return self._GetComparable(sub_comparable_string=comparable_string)
 
 
 factory.Factory.RegisterPathSpec(ZipPathSpec)

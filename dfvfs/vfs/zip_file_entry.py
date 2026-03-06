@@ -56,8 +56,19 @@ class ZipFileEntry(file_entry.FileEntry):
     self._external_attributes = getattr(zip_info, 'external_attr', 0)
     self._zip_info = zip_info
 
-    if (is_virtual or
+    is_directory = is_virtual
+    if not is_directory and zip_info is not None:
+      is_directory = getattr(zip_info, 'is_dir', lambda: False)()
+
+    if not is_directory:
+      stored_location = getattr(zip_info, 'filename', '')
+      is_directory = stored_location.endswith(file_system.PATH_SEPARATOR)
+
+    if (not is_directory and
         self._external_attributes & self._MSDOS_FILE_ATTRIBUTES_IS_DIRECTORY):
+      is_directory = True
+
+    if is_directory:
       self.entry_type = definitions.FILE_ENTRY_TYPE_DIRECTORY
     else:
       self.entry_type = definitions.FILE_ENTRY_TYPE_FILE
@@ -101,21 +112,19 @@ class ZipFileEntry(file_entry.FileEntry):
       self._directory = self._GetDirectory()
 
     if self._directory:
-      zip_file = self._file_system.GetZipFile()
-      if zip_file:
-        for path_spec in self._directory.entries:
-          location = getattr(path_spec, 'location', None)
-          if location is None:
-            continue
+      for path_spec in self._directory.entries:
+        kwargs = {}
+        try:
+          kwargs['zip_info'] = self._file_system.GetZipInfoByPathSpec(path_spec)
+        except errors.PathSpecError:
+          kwargs['is_virtual'] = True
 
-          kwargs = {}
-          try:
-            kwargs['zip_info'] = zip_file.getinfo(location[1:])
-          except KeyError:
-            kwargs['is_virtual'] = True
+        if kwargs.get('zip_info') is None:
+          kwargs['is_virtual'] = True
+          kwargs.pop('zip_info', None)
 
-          yield ZipFileEntry(
-              self._resolver_context, self._file_system, path_spec, **kwargs)
+        yield ZipFileEntry(
+            self._resolver_context, self._file_system, path_spec, **kwargs)
 
   @property
   def modification_time(self):
@@ -183,20 +192,6 @@ class ZipFileEntry(file_entry.FileEntry):
       PathSpecError: if the path specification is incorrect.
     """
     if not self._zip_info:
-      location = getattr(self.path_spec, 'location', None)
-      if location is None:
-        raise errors.PathSpecError('Path specification missing location.')
-
-      if not location.startswith(self._file_system.LOCATION_ROOT):
-        raise errors.PathSpecError('Invalid location in path specification.')
-
-      if len(location) == 1:
-        return None
-
-      zip_file = self._file_system.GetZipFile()
-      try:
-        self._zip_info = zip_file.getinfo(location[1:])
-      except KeyError:
-        pass
+      self._zip_info = self._file_system.GetZipInfoByPathSpec(self.path_spec)
 
     return self._zip_info
