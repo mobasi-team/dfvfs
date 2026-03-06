@@ -14,6 +14,7 @@ from dfvfs.volume import lvm_volume_system
 from dfvfs.volume import tsk_volume_system
 from dfvfs.volume import vshadow_volume_system
 
+from tests import archive_test_lib
 from tests import test_lib as shared_test_lib
 
 
@@ -1033,6 +1034,29 @@ class VolumeScannerTest(shared_test_lib.BaseTestCase):
     expected_base_path_specs = [test_zip_path_spec.comparable]
 
     base_path_specs = test_scanner.GetBasePathSpecs(test_path)
+    base_path_specs = [
+        base_path_spec.comparable for base_path_spec in base_path_specs]
+
+    self.assertEqual(base_path_specs, expected_base_path_specs)
+    self.assertEqual(test_scanner._source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+  def testGetBasePathSpecsOnSevenZipArchive(self):
+    """Tests the GetBasePathSpecs function on a 7z archive."""
+    archive_path = archive_test_lib.CreateSevenZipArchive(self, [
+        ('syslog', b'syslog data')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=archive_path)
+    test_seven_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_SEVENZIP, location='/',
+        parent=test_os_path_spec)
+
+    test_mediator = TestVolumeScannerMediator()
+    test_scanner = volume_scanner.VolumeScanner(mediator=test_mediator)
+
+    expected_base_path_specs = [test_seven_zip_path_spec.comparable]
+
+    base_path_specs = test_scanner.GetBasePathSpecs(archive_path)
     base_path_specs = [
         base_path_spec.comparable for base_path_spec in base_path_specs]
 

@@ -13,6 +13,7 @@ from dfvfs.path import tar_path_spec
 from dfvfs.resolver import resolver
 from dfvfs.volume import tsk_volume_system
 
+from tests import archive_test_lib
 from tests import test_lib as shared_test_lib
 
 
@@ -452,6 +453,29 @@ class SourceScannerTest(shared_test_lib.BaseTestCase):
     scan_node = scan_node.sub_nodes[0]
     self.assertIsNotNone(scan_node)
     self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_ZIP)
+    self.assertEqual(getattr(scan_node.path_spec, 'location', None), '/')
+    self.assertEqual(len(scan_node.sub_nodes), 0)
+
+  def testScanOnSevenZipArchive(self):
+    """Tests the Scan function on a 7z archive."""
+    archive_path = archive_test_lib.CreateSevenZipArchive(self, [
+        ('syslog', b'syslog data')])
+
+    scan_context = source_scanner.SourceScannerContext()
+    scan_context.OpenSourcePath(archive_path)
+
+    self._source_scanner.Scan(scan_context)
+    self.assertEqual(scan_context.source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+    scan_node = scan_context.GetRootScanNode()
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_OS)
+    self.assertEqual(len(scan_node.sub_nodes), 1)
+
+    scan_node = scan_node.sub_nodes[0]
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(
+        scan_node.type_indicator, definitions.TYPE_INDICATOR_SEVENZIP)
     self.assertEqual(getattr(scan_node.path_spec, 'location', None), '/')
     self.assertEqual(len(scan_node.sub_nodes), 0)
 

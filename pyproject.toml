@@ -47,6 +47,7 @@ dependencies = [
     "libvshadow-python >= 20160109",
     "libvslvm-python >= 20160109",
     "pyaff4 >= 0.32",
+    "py7zr >= 1.1.0",
     "pytsk3 >= 20210419",
     "xattr >= 0.7.2 ; platform_system != \"Windows\"",
 ]

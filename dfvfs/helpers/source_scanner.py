@@ -753,7 +753,7 @@ class SourceScanner(object):
       return None
 
     _, extension = os.path.splitext(location.lower())
-    if extension not in ('.cpio', '.tar', '.zip'):
+    if extension not in ('.7z', '.cpio', '.tar', '.zip'):
       return None
 
     try:
