@@ -245,6 +245,31 @@ class ZIPFileEntryTest(shared_test_lib.BaseTestCase):
 
     self.assertEqual(parent_file_entry.name, '')
 
+  def testGetParentFileEntryOnVirtualDirectory(self):
+    """Tests parent resolution for a missing ZIP directory entry."""
+    test_path = archive_test_lib.CreateZIPArchive(self, [
+        ('dir/child.txt', b'child')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    child_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/dir/child.txt',
+        parent=test_os_path_spec)
+
+    file_system = zip_file_system.ZipFileSystem(
+        self._resolver_context, child_path_spec)
+    self.assertIsNotNone(file_system)
+    file_system.Open()
+
+    file_entry = file_system.GetFileEntryByPathSpec(child_path_spec)
+    self.assertIsNotNone(file_entry)
+
+    parent_file_entry = file_entry.GetParentFileEntry()
+    self.assertIsNotNone(parent_file_entry)
+    self.assertEqual(parent_file_entry.name, 'dir')
+    self.assertTrue(parent_file_entry.IsDirectory())
+    self.assertTrue(parent_file_entry.IsVirtual())
+
   # TODO: add tests for GetZipInfo function.
 
   def testIsAllocated(self):

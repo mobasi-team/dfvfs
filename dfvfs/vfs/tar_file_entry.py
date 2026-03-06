@@ -170,6 +170,13 @@ class TARFileEntry(file_entry.FileEntry):
     parent_path_spec = getattr(self.path_spec, 'parent', None)
     path_spec = tar_path_spec.TARPathSpec(
         location=parent_location, parent=parent_path_spec)
+
+    if not is_virtual:
+      try:
+        is_virtual = self._file_system.GetTARInfoByPathSpec(path_spec) is None
+      except errors.PathSpecError:
+        is_virtual = True
+
     return TARFileEntry(
         self._resolver_context, self._file_system, path_spec, is_root=is_root,
         is_virtual=is_virtual)

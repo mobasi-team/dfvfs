@@ -178,6 +178,13 @@ class ZipFileEntry(file_entry.FileEntry):
 
     path_spec = zip_path_spec.ZipPathSpec(
         location=parent_location, parent=parent_path_spec)
+
+    if not is_virtual:
+      try:
+        is_virtual = self._file_system.GetZipInfoByPathSpec(path_spec) is None
+      except errors.PathSpecError:
+        is_virtual = True
+
     return ZipFileEntry(
         self._resolver_context, self._file_system, path_spec, is_root=is_root,
         is_virtual=is_virtual)
