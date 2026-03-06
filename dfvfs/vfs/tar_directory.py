@@ -20,29 +20,20 @@ class TARDirectory(directory.Directory):
     location = getattr(self.path_spec, 'location', None)
 
     if location and location.startswith(self._file_system.PATH_SEPARATOR):
-      # The TAR info name does not have the leading path separator as
-      # the location string does.
-      tar_path = location[1:]
-
       # Set of top level sub directories that have been yielded.
       processed_directories = set()
 
       tar_file = self._file_system.GetTARFile()
-      for tar_info in tar_file.getmembers():
-        path = tar_info.name
-
-        # Determine if the start of the TAR info name is similar to
-        # the location string. If not the file TAR info refers to is not in
-        # the same directory.
-        if not path or not path.startswith(tar_path):
+      for tar_info_index, tar_info in enumerate(tar_file.getmembers()):
+        stored_location = getattr(tar_info, 'name', None)
+        if not stored_location:
           continue
 
-        # Ignore the directory itself.
-        if path == tar_path:
-          continue
+        projected_location = self._file_system._GetProjectedLocation(
+            stored_location)
 
         path_segment, suffix = self._file_system.GetPathSegmentAndSuffix(
-            tar_path, path)
+            location, projected_location)
         if not path_segment:
           continue
 
@@ -54,7 +45,7 @@ class TARDirectory(directory.Directory):
           is_directory = True
 
         else:
-          path_spec_location = self._file_system.JoinPath([path])
+          path_spec_location = projected_location
           is_directory = tar_info.isdir()
 
         if is_directory:
@@ -63,4 +54,6 @@ class TARDirectory(directory.Directory):
           processed_directories.add(path_spec_location)
 
         yield tar_path_spec.TARPathSpec(
-            location=path_spec_location, parent=self.path_spec.parent)
+            location=path_spec_location, parent=self.path_spec.parent,
+            entry_index=tar_info_index if not suffix else None,
+            stored_location=stored_location if not suffix else None)

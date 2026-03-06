@@ -5,6 +5,7 @@
 import unittest
 
 from dfvfs.lib import definitions
+from dfvfs.lib import errors
 from dfvfs.path import factory as path_spec_factory
 from dfvfs.resolver import context
 from dfvfs.vfs import tar_file_system
@@ -136,6 +137,58 @@ class TARFileSystemTest(shared_test_lib.BaseTestCase):
     file_entry = file_system.GetFileEntryByPathSpec(path_spec)
     self.assertIsNotNone(file_entry)
     self.assertEqual(file_entry.name, 'Recordings')
+
+  def testGetFileEntryByPathSpecWithArchiveIdentity(self):
+    """Tests archive-identity-aware TAR file entry lookup."""
+    test_path = archive_test_lib.CreateTARArchive(self, [
+        ('/missing.txt', b'alpha'),
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two'),
+        ('dir/child.txt', b'child')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_tar_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/',
+        parent=test_os_path_spec)
+
+    file_system = tar_file_system.TARFileSystem(
+        self._resolver_context, test_tar_path_spec)
+    self.assertIsNotNone(file_system)
+    file_system.Open()
+
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/dup.txt',
+        stored_location='dup.txt', entry_index=1, parent=test_os_path_spec)
+    file_entry = file_system.GetFileEntryByPathSpec(path_spec)
+
+    self.assertIsNotNone(file_entry)
+    self.assertEqual(file_entry.path_spec.entry_index, 1)
+    self.assertEqual(file_entry.path_spec.stored_location, 'dup.txt')
+
+  def testGetFileEntryByPathSpecOnAmbiguousProjectedPath(self):
+    """Tests ambiguous TAR projected-path lookup fails loudly."""
+    test_path = archive_test_lib.CreateTARArchive(self, [
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_tar_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/',
+        parent=test_os_path_spec)
+
+    file_system = tar_file_system.TARFileSystem(
+        self._resolver_context, test_tar_path_spec)
+    self.assertIsNotNone(file_system)
+    file_system.Open()
+
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/dup.txt',
+        parent=test_os_path_spec)
+
+    with self.assertRaises(errors.PathSpecError):
+      file_system.GetFileEntryByPathSpec(path_spec)
 
   def testGetRootFileEntry(self):
     """Test the get root file entry functionality."""

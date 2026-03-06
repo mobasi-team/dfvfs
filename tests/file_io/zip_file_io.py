@@ -9,6 +9,7 @@ from dfvfs.lib import definitions
 from dfvfs.path import factory as path_spec_factory
 from dfvfs.resolver import context
 
+from tests import archive_test_lib
 from tests.file_io import test_lib
 
 
@@ -57,6 +58,31 @@ class ZipFileTest(test_lib.SylogTestCase):
     self._TestReadFileObject(file_object)
 
     # TODO: add tests for read > UNCOMPRESSED_DATA_BUFFER_SIZE
+
+  def testReadOnDistinctDuplicateMembers(self):
+    """Tests duplicate ZIP members are readable by exact identity."""
+    test_path = archive_test_lib.CreateZIPArchive(self, [
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    first_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/dup.txt',
+        stored_location='dup.txt', entry_index=0, parent=test_os_path_spec)
+    second_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/dup.txt',
+        stored_location='dup.txt', entry_index=1, parent=test_os_path_spec)
+
+    first_file_object = zip_file_io.ZipFile(
+        self._resolver_context, first_zip_path_spec)
+    first_file_object.Open()
+    self.assertEqual(first_file_object.read(), b'one')
+
+    second_file_object = zip_file_io.ZipFile(
+        self._resolver_context, second_zip_path_spec)
+    second_file_object.Open()
+    self.assertEqual(second_file_object.read(), b'two')
 
 
 if __name__ == '__main__':

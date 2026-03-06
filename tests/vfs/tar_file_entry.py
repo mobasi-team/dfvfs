@@ -10,6 +10,7 @@ from dfvfs.resolver import context
 from dfvfs.vfs import tar_file_entry
 from dfvfs.vfs import tar_file_system
 
+from tests import archive_test_lib
 from tests import test_lib as shared_test_lib
 
 
@@ -193,6 +194,46 @@ class TARFileEntryTest(shared_test_lib.BaseTestCase):
         self.assertTrue(sub_file_entry.IsVirtual())
 
         self._assertSubFileEntries(sub_file_entry, ['AssetManifest.plist'])
+
+  def testSubFileEntriesOnPathologicalArchive(self):
+    """Tests sub file entries on pathological TAR input."""
+    test_path = archive_test_lib.CreateTARArchive(self, [
+        ('/missing.txt', b'alpha'),
+        ('dup.txt', b'one'),
+        ('dup.txt', b'two'),
+        ('dir/child.txt', b'child')])
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/', parent=test_os_path_spec)
+
+    file_system = tar_file_system.TARFileSystem(
+        self._resolver_context, path_spec)
+    self.assertIsNotNone(file_system)
+    file_system.Open()
+
+    file_entry = file_system.GetFileEntryByPathSpec(path_spec)
+    self.assertIsNotNone(file_entry)
+
+    sub_file_entries = list(file_entry.sub_file_entries)
+    sub_file_entry_names = [sub_file_entry.name for sub_file_entry in sub_file_entries]
+
+    self.assertIn('missing.txt', sub_file_entry_names)
+    self.assertEqual(sub_file_entry_names.count('dup.txt'), 2)
+
+    duplicate_entries = [
+        sub_file_entry for sub_file_entry in sub_file_entries
+        if sub_file_entry.name == 'dup.txt']
+    self.assertEqual(
+        [sub_file_entry.path_spec.entry_index for sub_file_entry in duplicate_entries],
+        [1, 2])
+
+    directory_entry = next(
+        sub_file_entry for sub_file_entry in sub_file_entries
+        if sub_file_entry.name == 'dir')
+    self.assertTrue(directory_entry.IsVirtual())
+    self._assertSubFileEntries(directory_entry, ['child.txt'])
 
   def testDataStreams(self):
     """Test the data streams functionality."""

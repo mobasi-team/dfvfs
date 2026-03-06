@@ -31,6 +31,9 @@ class TARFileSystem(file_system.FileSystem):
     """
     super(TARFileSystem, self).__init__(resolver_context, path_spec)
     self._file_object = None
+    self._tar_info_indices_by_projected_location = {}
+    self._tar_info_indices_by_stored_location = {}
+    self._tar_infos = []
     self._tar_file = None
     self.encoding = encoding
 
@@ -42,7 +45,64 @@ class TARFileSystem(file_system.FileSystem):
     """
     self._tar_file.close()
     self._tar_file = None
+    self._tar_infos = []
+    self._tar_info_indices_by_projected_location = {}
+    self._tar_info_indices_by_stored_location = {}
     self._file_object = None
+
+  def _CreatePathSpecForTARInfo(self, parent_path_spec, tar_info_index):
+    """Creates a path specification for a TAR info index."""
+    tar_info = self._tar_infos[tar_info_index]
+    stored_location = getattr(tar_info, 'name', None)
+    location = self._GetProjectedLocation(stored_location)
+
+    return tar_path_spec.TARPathSpec(
+        location=location, parent=parent_path_spec, entry_index=tar_info_index,
+        stored_location=stored_location)
+
+  def _GetProjectedLocation(self, stored_location):
+    """Retrieves the projected location for a stored TAR location."""
+    if not stored_location:
+      return self.LOCATION_ROOT
+
+    return self.JoinPath([stored_location.rstrip(self.PATH_SEPARATOR)])
+
+  def _GetTARInfoIndicesByPathSpec(self, path_spec):
+    """Retrieves TAR info indices for a path specification."""
+    entry_index = getattr(path_spec, 'entry_index', None)
+    stored_location = getattr(path_spec, 'stored_location', None)
+    location = getattr(path_spec, 'location', None)
+
+    if entry_index is not None:
+      if entry_index < 0 or entry_index >= len(self._tar_infos):
+        return []
+
+      if stored_location is not None:
+        tar_info = self._tar_infos[entry_index]
+        if getattr(tar_info, 'name', None) != stored_location:
+          return []
+
+      return [entry_index]
+
+    if stored_location is not None:
+      return list(
+          self._tar_info_indices_by_stored_location.get(stored_location, []))
+
+    if location is None:
+      return []
+
+    return list(
+        self._tar_info_indices_by_projected_location.get(location, []))
+
+  def _HasDescendantByLocation(self, location):
+    """Determines if a projected location has descendants."""
+    for projected_location in self._tar_info_indices_by_projected_location:
+      path_segment, _ = self.GetPathSegmentAndSuffix(
+          location, projected_location)
+      if path_segment:
+        return True
+
+    return False
 
   def _Open(self, mode='rb'):
     """Opens the file system defined by path specification.
@@ -77,6 +137,19 @@ class TARFileSystem(file_system.FileSystem):
 
     self._file_object = file_object
     self._tar_file = tar_file
+    self._tar_infos = list(tar_file.getmembers())
+
+    for tar_info_index, tar_info in enumerate(self._tar_infos):
+      stored_location = getattr(tar_info, 'name', None)
+      if not stored_location:
+        continue
+
+      self._tar_info_indices_by_stored_location.setdefault(
+          stored_location, []).append(tar_info_index)
+
+      projected_location = self._GetProjectedLocation(stored_location)
+      self._tar_info_indices_by_projected_location.setdefault(
+          projected_location, []).append(tar_info_index)
 
   def _GetTARInfoByPathSpec(self, path_spec):
     """Retrieves TAR info for an exact or projected path specification."""
@@ -130,17 +203,11 @@ class TARFileSystem(file_system.FileSystem):
     if len(location) == 1:
       return True
 
-    if self._GetTARInfoByPathSpec(path_spec):
+    tar_info_indices = self._GetTARInfoIndicesByPathSpec(path_spec)
+    if tar_info_indices:
       return True
 
-    # Check if location could be a virtual directory.
-    for name in self._tar_file.getnames():
-      # The TAR info name does not have the leading path separator as
-      # the location string does.
-      if name.startswith(location) or name.startswith(location[1:]):
-        return True
-
-    return False
+    return self._HasDescendantByLocation(location)
 
   def GetFileEntryByPathSpec(self, path_spec):
     """Retrieves a file entry for a path specification.
@@ -161,12 +228,18 @@ class TARFileSystem(file_system.FileSystem):
           self._resolver_context, self, path_spec, is_root=True,
           is_virtual=True)
 
-    kwargs = {}
-    tar_info = self._GetTARInfoByPathSpec(path_spec)
-    if tar_info:
-      kwargs['tar_info'] = tar_info
+    tar_info_indices = self._GetTARInfoIndicesByPathSpec(path_spec)
+    if tar_info_indices:
+      if len(tar_info_indices) > 1:
+        raise errors.PathSpecError('Ambiguous TAR path specification.')
+
+      tar_info_index = tar_info_indices[0]
+      path_spec = self._CreatePathSpecForTARInfo(
+          getattr(path_spec, 'parent', None), tar_info_index)
+      kwargs = {'tar_info': self._tar_infos[tar_info_index]}
+
     else:
-      kwargs['is_virtual'] = True
+      kwargs = {'is_virtual': True}
 
     return tar_file_entry.TARFileEntry(
         self._resolver_context, self, path_spec, **kwargs)
@@ -209,6 +282,11 @@ class TARFileSystem(file_system.FileSystem):
       raise errors.PathSpecError('Invalid location in path specification.')
 
     if len(location) > 1:
-      return self._GetTARInfoByPathSpec(path_spec)
+      tar_info_indices = self._GetTARInfoIndicesByPathSpec(path_spec)
+      if len(tar_info_indices) > 1:
+        raise errors.PathSpecError('Ambiguous TAR path specification.')
+
+      if tar_info_indices:
+        return self._tar_infos[tar_info_indices[0]]
 
     return None
