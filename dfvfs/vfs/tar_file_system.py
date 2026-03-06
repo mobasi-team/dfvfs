@@ -78,6 +78,40 @@ class TARFileSystem(file_system.FileSystem):
     self._file_object = file_object
     self._tar_file = tar_file
 
+  def _GetTARInfoByPathSpec(self, path_spec):
+    """Retrieves TAR info for an exact or projected path specification."""
+    entry_index = getattr(path_spec, 'entry_index', None)
+    stored_location = getattr(path_spec, 'stored_location', None)
+    location = getattr(path_spec, 'location', None)
+
+    if entry_index is not None:
+      tar_infos = self._tar_file.getmembers()
+      if entry_index < 0 or entry_index >= len(tar_infos):
+        return None
+
+      tar_info = tar_infos[entry_index]
+      if (stored_location is not None and
+          getattr(tar_info, 'name', None) != stored_location):
+        return None
+      return tar_info
+
+    if stored_location is not None:
+      try:
+        return self._tar_file.getmember(stored_location)
+      except KeyError:
+        return None
+
+    if location is None or len(location) <= 1:
+      return None
+
+    for candidate in (location, location[1:]):
+      try:
+        return self._tar_file.getmember(candidate)
+      except KeyError:
+        continue
+
+    return None
+
   def FileEntryExistsByPathSpec(self, path_spec):
     """Determines if a file entry for a path specification exists.
 
@@ -96,17 +130,14 @@ class TARFileSystem(file_system.FileSystem):
     if len(location) == 1:
       return True
 
-    try:
-      self._tar_file.getmember(location[1:])
+    if self._GetTARInfoByPathSpec(path_spec):
       return True
-    except KeyError:
-      pass
 
     # Check if location could be a virtual directory.
     for name in self._tar_file.getnames():
       # The TAR info name does not have the leading path separator as
       # the location string does.
-      if name.startswith(location[1:]):
+      if name.startswith(location) or name.startswith(location[1:]):
         return True
 
     return False
@@ -131,9 +162,10 @@ class TARFileSystem(file_system.FileSystem):
           is_virtual=True)
 
     kwargs = {}
-    try:
-      kwargs['tar_info'] = self._tar_file.getmember(location[1:])
-    except KeyError:
+    tar_info = self._GetTARInfoByPathSpec(path_spec)
+    if tar_info:
+      kwargs['tar_info'] = tar_info
+    else:
       kwargs['is_virtual'] = True
 
     return tar_file_entry.TARFileEntry(
@@ -176,11 +208,7 @@ class TARFileSystem(file_system.FileSystem):
     if not location.startswith(self.LOCATION_ROOT):
       raise errors.PathSpecError('Invalid location in path specification.')
 
-    tar_file = None
     if len(location) > 1:
-      try:
-        tar_file = self._tar_file.getmember(location[1:])
-      except KeyError:
-        pass
+      return self._GetTARInfoByPathSpec(path_spec)
 
-    return tar_file
+    return None
