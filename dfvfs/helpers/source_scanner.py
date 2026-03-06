@@ -19,6 +19,8 @@ the nodea and user provided context information, such as:
 * which VSS stores to default to.
 """
 
+import os
+
 from dfvfs.analyzer import analyzer
 from dfvfs.lib import apfs_helper
 from dfvfs.lib import definitions
@@ -103,6 +105,14 @@ class SourceScanNode(object):
     """
     return self.path_spec.IsFileSystem()
 
+  def IsArchive(self):
+    """Determines if the scan node represents an archive.
+
+    Returns:
+      bool: True if the scan node represents an archive.
+    """
+    return self.path_spec.IsArchive()
+
   def IsSystemLevel(self):
     """Determines if the scan node has a path specification at system-level.
 
@@ -151,6 +161,7 @@ class SourceScannerContext(object):
   # Keep for backwards compatibility reasons.
   SOURCE_TYPE_DIRECTORY = definitions.SOURCE_TYPE_DIRECTORY
   SOURCE_TYPE_FILE = definitions.SOURCE_TYPE_FILE
+  SOURCE_TYPE_ARCHIVE = definitions.SOURCE_TYPE_ARCHIVE
   SOURCE_TYPE_STORAGE_MEDIA_DEVICE = (
       definitions.SOURCE_TYPE_STORAGE_MEDIA_DEVICE)
   SOURCE_TYPE_STORAGE_MEDIA_IMAGE = (
@@ -298,6 +309,18 @@ class SourceScannerContext(object):
       return None
 
     return self.source_type == definitions.SOURCE_TYPE_DIRECTORY
+
+  def IsSourceTypeArchive(self):
+    """Determines if the source type is an archive.
+
+    Returns:
+      bool: True if the source type is an archive, False if not or
+          None if not set.
+    """
+    if not self.source_type:
+      return None
+
+    return self.source_type == definitions.SOURCE_TYPE_ARCHIVE
 
   def IsSourceTypeFile(self):
     """Determines if the source type is a file.
@@ -474,8 +497,9 @@ class SourceScanner(object):
 
     source_path_spec = None
     while True:
-      if scan_node.IsFileSystem():
-        # No need to scan a file systems scan node for volume systems.
+      if scan_node.IsFileSystem() or scan_node.IsArchive():
+        # No need to scan a file system or archive scan node for volume
+        # systems.
         break
 
       if scan_node.SupportsEncryption():
@@ -548,7 +572,22 @@ class SourceScanner(object):
       pass
 
     elif not scan_node.IsFileSystem():
-      source_path_spec = self.ScanForFileSystem(scan_node.path_spec)
+      if scan_node.IsArchive():
+        source_path_spec = scan_node.path_spec
+
+      else:
+        source_path_spec = None
+        if system_level_file_entry and not system_level_file_entry.IsDevice():
+          source_path_spec = self.ScanForArchive(scan_node.path_spec)
+
+        if source_path_spec and not scan_context.HasScanNode(source_path_spec):
+          scan_node.scanned = True
+          scan_node = scan_context.AddScanNode(source_path_spec, scan_node)
+          scan_context.SetSourceType(definitions.SOURCE_TYPE_ARCHIVE)
+
+        elif not source_path_spec:
+          source_path_spec = self.ScanForFileSystem(scan_node.path_spec)
+
       if not source_path_spec:
         # Since RAW storage media image can only be determined by naming schema
         # we could have single file that is not a RAW storage media image yet
@@ -688,6 +727,55 @@ class SourceScanner(object):
 
     if scan_node:
       self._ScanNode(scan_context, scan_node, auto_recurse=auto_recurse)
+
+  def ScanForArchive(self, source_path_spec):
+    """Scans the path specification for a supported archive format.
+
+    Args:
+      source_path_spec (PathSpec): source path specification.
+
+    Returns:
+      PathSpec: archive path specification or None if no supported archive type
+          was found.
+
+    Raises:
+      BackEndError: if the source cannot be scanned or more than one supported
+          archive type is found.
+    """
+    if source_path_spec.IsArchive():
+      return source_path_spec
+
+    if source_path_spec.type_indicator != definitions.TYPE_INDICATOR_OS:
+      return None
+
+    location = getattr(source_path_spec, 'location', None)
+    if not location:
+      return None
+
+    _, extension = os.path.splitext(location.lower())
+    if extension not in ('.cpio', '.tar', '.zip'):
+      return None
+
+    try:
+      type_indicators = analyzer.Analyzer.GetArchiveTypeIndicators(
+          source_path_spec, resolver_context=self._resolver_context)
+    except RuntimeError as exception:
+      raise errors.BackEndError((
+          f'Unable to process source path specification with error: '
+          f'{exception!s}'))
+
+    archive_type_indicators = [
+        type_indicator for type_indicator in type_indicators
+        if type_indicator in definitions.ARCHIVE_TYPE_INDICATORS]
+    if not archive_type_indicators:
+      return None
+
+    if len(archive_type_indicators) > 1:
+      raise errors.BackEndError(
+          'Unsupported source found more than one archive types.')
+
+    return path_spec_factory.Factory.NewPathSpec(
+        archive_type_indicators[0], location='/', parent=source_path_spec)
 
   def ScanForFileSystem(self, source_path_spec):
     """Scans the path specification for a supported file system format.

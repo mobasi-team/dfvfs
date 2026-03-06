@@ -104,6 +104,14 @@ class PathSpec(object):
     """
     return self.parent is not None
 
+  def IsArchive(self):
+    """Determines if the path specification is an archive.
+
+    Returns:
+      bool: True if the path specification is an archive.
+    """
+    return self.type_indicator in definitions.ARCHIVE_TYPE_INDICATORS
+
   def IsFileSystem(self):
     """Determines if the path specification is a file system.
 

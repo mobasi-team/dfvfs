@@ -5,6 +5,7 @@
 import unittest
 
 from dfvfs.path import path_spec
+from dfvfs.path import tar_path_spec
 
 from tests.path import test_lib
 
@@ -74,6 +75,15 @@ class PathSpecTest(test_lib.PathSpecTestCase):
     test_path_spec = TestPathSpec()
 
     self.assertFalse(test_path_spec.IsFileSystem())
+
+  def testIsArchive(self):
+    """Tests the IsArchive function."""
+    test_path_spec = TestPathSpec()
+    self.assertFalse(test_path_spec.IsArchive())
+
+    test_path_spec = tar_path_spec.TARPathSpec(
+        location='/', parent=TestPathSpec())
+    self.assertTrue(test_path_spec.IsArchive())
 
   def testIsSystemLevel(self):
     """Tests the IsSystemLevel function."""

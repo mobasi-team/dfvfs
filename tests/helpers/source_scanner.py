@@ -9,6 +9,7 @@ from dfvfs.lib import definitions
 from dfvfs.lib import errors
 from dfvfs.path import factory as path_spec_factory
 from dfvfs.path import fake_path_spec
+from dfvfs.path import tar_path_spec
 from dfvfs.resolver import resolver
 from dfvfs.volume import tsk_volume_system
 
@@ -47,6 +48,17 @@ class SourceScanNodeTest(shared_test_lib.BaseTestCase):
     test_node = source_scanner.SourceScanNode(test_fake_path_spec)
 
     self.assertTrue(test_node.IsSystemLevel())
+
+  def testIsArchive(self):
+    """Test the IsArchive function."""
+    test_fake_path_spec = fake_path_spec.FakePathSpec(location='/')
+    test_node = source_scanner.SourceScanNode(test_fake_path_spec)
+    self.assertFalse(test_node.IsArchive())
+
+    test_tar_path_spec = tar_path_spec.TARPathSpec(
+        location='/', parent=test_fake_path_spec)
+    test_node = source_scanner.SourceScanNode(test_tar_path_spec)
+    self.assertTrue(test_node.IsArchive())
 
   def testSupportsEncryption(self):
     """Test the SupportsEncryption function."""
@@ -193,6 +205,18 @@ class SourceScannerContextTest(shared_test_lib.BaseTestCase):
 
     test_context.source_type = definitions.SOURCE_TYPE_DIRECTORY
     self.assertFalse(test_context.IsSourceTypeFile())
+
+  def testIsSourceTypeArchive(self):
+    """Test the IsSourceTypeArchive function."""
+    test_context = source_scanner.SourceScannerContext()
+
+    self.assertIsNone(test_context.IsSourceTypeArchive())
+
+    test_context.source_type = definitions.SOURCE_TYPE_ARCHIVE
+    self.assertTrue(test_context.IsSourceTypeArchive())
+
+    test_context.source_type = definitions.SOURCE_TYPE_FILE
+    self.assertFalse(test_context.IsSourceTypeArchive())
 
   def testLockScanNode(self):
     """Test the LockScanNode function."""
@@ -386,6 +410,50 @@ class SourceScannerTest(shared_test_lib.BaseTestCase):
     self.assertIsNotNone(scan_node)
     self.assertEqual(
         scan_node.type_indicator, definitions.PREFERRED_NTFS_BACK_END)
+
+  def testScanOnTARArchive(self):
+    """Test the Scan function on a TAR archive."""
+    test_path = self._GetTestFilePath(['syslog.tar'])
+    self._SkipIfPathNotExists(test_path)
+
+    scan_context = source_scanner.SourceScannerContext()
+    scan_context.OpenSourcePath(test_path)
+
+    self._source_scanner.Scan(scan_context)
+    self.assertEqual(scan_context.source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+    scan_node = scan_context.GetRootScanNode()
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_OS)
+    self.assertEqual(len(scan_node.sub_nodes), 1)
+
+    scan_node = scan_node.sub_nodes[0]
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_TAR)
+    self.assertEqual(getattr(scan_node.path_spec, 'location', None), '/')
+    self.assertEqual(len(scan_node.sub_nodes), 0)
+
+  def testScanOnZIPArchive(self):
+    """Test the Scan function on a ZIP archive."""
+    test_path = self._GetTestFilePath(['syslog.zip'])
+    self._SkipIfPathNotExists(test_path)
+
+    scan_context = source_scanner.SourceScannerContext()
+    scan_context.OpenSourcePath(test_path)
+
+    self._source_scanner.Scan(scan_context)
+    self.assertEqual(scan_context.source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+    scan_node = scan_context.GetRootScanNode()
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_OS)
+    self.assertEqual(len(scan_node.sub_nodes), 1)
+
+    scan_node = scan_node.sub_nodes[0]
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_ZIP)
+    self.assertEqual(getattr(scan_node.path_spec, 'location', None), '/')
+    self.assertEqual(len(scan_node.sub_nodes), 0)
 
   def testScanOnAPM(self):
     """Test the Scan function on APM."""

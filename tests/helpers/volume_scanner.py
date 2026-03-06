@@ -995,6 +995,50 @@ class VolumeScannerTest(shared_test_lib.BaseTestCase):
 
     self.assertEqual(base_path_specs, expected_base_path_specs)
 
+  def testGetBasePathSpecsOnTARArchive(self):
+    """Tests the GetBasePathSpecs function on a TAR archive."""
+    test_path = self._GetTestFilePath(['syslog.tar'])
+    self._SkipIfPathNotExists(test_path)
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_tar_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_TAR, location='/', parent=test_os_path_spec)
+
+    test_mediator = TestVolumeScannerMediator()
+    test_scanner = volume_scanner.VolumeScanner(mediator=test_mediator)
+
+    expected_base_path_specs = [test_tar_path_spec.comparable]
+
+    base_path_specs = test_scanner.GetBasePathSpecs(test_path)
+    base_path_specs = [
+        base_path_spec.comparable for base_path_spec in base_path_specs]
+
+    self.assertEqual(base_path_specs, expected_base_path_specs)
+    self.assertEqual(test_scanner._source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+  def testGetBasePathSpecsOnZIPArchive(self):
+    """Tests the GetBasePathSpecs function on a ZIP archive."""
+    test_path = self._GetTestFilePath(['syslog.zip'])
+    self._SkipIfPathNotExists(test_path)
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=test_path)
+    test_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/', parent=test_os_path_spec)
+
+    test_mediator = TestVolumeScannerMediator()
+    test_scanner = volume_scanner.VolumeScanner(mediator=test_mediator)
+
+    expected_base_path_specs = [test_zip_path_spec.comparable]
+
+    base_path_specs = test_scanner.GetBasePathSpecs(test_path)
+    base_path_specs = [
+        base_path_spec.comparable for base_path_spec in base_path_specs]
+
+    self.assertEqual(base_path_specs, expected_base_path_specs)
+    self.assertEqual(test_scanner._source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
 
 class WindowsVolumeScannerTest(shared_test_lib.BaseTestCase):
   """Tests for a Windows volume scanner."""

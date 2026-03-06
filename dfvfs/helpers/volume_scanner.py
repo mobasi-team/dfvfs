@@ -199,6 +199,17 @@ class VolumeScanner(object):
     """
     scan_node = scan_context.GetRootScanNode()
 
+    if scan_context.source_type == definitions.SOURCE_TYPE_ARCHIVE:
+      while len(scan_node.sub_nodes) == 1:
+        scan_node = scan_node.sub_nodes[0]
+
+      base_path_specs = []
+      self._ScanVolume(scan_context, scan_node, options, base_path_specs)
+
+      if base_path_specs:
+        return base_path_specs
+      return [scan_node.path_spec]
+
     if scan_context.source_type not in (
         definitions.SOURCE_TYPE_STORAGE_MEDIA_DEVICE,
         definitions.SOURCE_TYPE_STORAGE_MEDIA_IMAGE):
@@ -599,6 +610,9 @@ class VolumeScanner(object):
           options.SCAN_MODE_ALL, options.SCAN_MODE_SNAPSHOTS_ONLY):
         self._ScanVolumeSystemRoot(
             scan_context, scan_node, options, base_path_specs)
+
+    elif scan_node.IsArchive():
+      base_path_specs.append(scan_node.path_spec)
 
     elif scan_node.IsFileSystem():
       self._ScanFileSystem(scan_node, base_path_specs)
