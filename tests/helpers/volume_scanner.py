@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Tests for the volume scanner objects."""
 
+import os
 import unittest
 
 from dfvfs.helpers import source_scanner
@@ -1034,6 +1035,30 @@ class VolumeScannerTest(shared_test_lib.BaseTestCase):
     expected_base_path_specs = [test_zip_path_spec.comparable]
 
     base_path_specs = test_scanner.GetBasePathSpecs(test_path)
+    base_path_specs = [
+        base_path_spec.comparable for base_path_spec in base_path_specs]
+
+    self.assertEqual(base_path_specs, expected_base_path_specs)
+    self.assertEqual(test_scanner._source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+  def testGetBasePathSpecsOnZipBackedCLBXArchive(self):
+    """Tests archive detection for ZIP content stored in a .clbx file."""
+    archive_path = archive_test_lib.CreateZIPArchive(self, [
+        ('syslog', b'syslog data')])
+    renamed_archive_path = f'{archive_path}.clbx'
+    os.rename(archive_path, renamed_archive_path)
+
+    test_os_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_OS, location=renamed_archive_path)
+    test_zip_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_ZIP, location='/', parent=test_os_path_spec)
+
+    test_mediator = TestVolumeScannerMediator()
+    test_scanner = volume_scanner.VolumeScanner(mediator=test_mediator)
+
+    expected_base_path_specs = [test_zip_path_spec.comparable]
+
+    base_path_specs = test_scanner.GetBasePathSpecs(renamed_archive_path)
     base_path_specs = [
         base_path_spec.comparable for base_path_spec in base_path_specs]
 

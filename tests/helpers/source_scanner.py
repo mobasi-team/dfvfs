@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Tests for the source scanner object."""
 
+import os
 import unittest
 
 from dfvfs.helpers import source_scanner
@@ -441,6 +442,30 @@ class SourceScannerTest(shared_test_lib.BaseTestCase):
 
     scan_context = source_scanner.SourceScannerContext()
     scan_context.OpenSourcePath(test_path)
+
+    self._source_scanner.Scan(scan_context)
+    self.assertEqual(scan_context.source_type, definitions.SOURCE_TYPE_ARCHIVE)
+
+    scan_node = scan_context.GetRootScanNode()
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_OS)
+    self.assertEqual(len(scan_node.sub_nodes), 1)
+
+    scan_node = scan_node.sub_nodes[0]
+    self.assertIsNotNone(scan_node)
+    self.assertEqual(scan_node.type_indicator, definitions.TYPE_INDICATOR_ZIP)
+    self.assertEqual(getattr(scan_node.path_spec, 'location', None), '/')
+    self.assertEqual(len(scan_node.sub_nodes), 0)
+
+  def testScanOnZIPArchiveWithoutKnownExtension(self):
+    """Test the Scan function on a renamed ZIP archive."""
+    archive_path = archive_test_lib.CreateZIPArchive(self, [
+        ('syslog', b'syslog data')])
+    renamed_archive_path = f'{archive_path}.clbx'
+    os.rename(archive_path, renamed_archive_path)
+
+    scan_context = source_scanner.SourceScannerContext()
+    scan_context.OpenSourcePath(renamed_archive_path)
 
     self._source_scanner.Scan(scan_context)
     self.assertEqual(scan_context.source_type, definitions.SOURCE_TYPE_ARCHIVE)

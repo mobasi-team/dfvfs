@@ -752,8 +752,11 @@ class SourceScanner(object):
     if not location:
       return None
 
+    # AFF4 containers are handled outside the generic archive path. In
+    # particular, logical AFF4-L is intentionally not promoted into a ZIP
+    # namespace just because the container is ZIP-backed.
     _, extension = os.path.splitext(location.lower())
-    if extension not in ('.7z', '.cpio', '.tar', '.zip'):
+    if extension == '.aff4':
       return None
 
     try:
