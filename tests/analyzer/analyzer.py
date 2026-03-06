@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """Tests for the format analyzer."""
 
+import os
+import tempfile
 import unittest
 
 from dfvfs.analyzer import analyzer
@@ -104,6 +106,22 @@ class AnalyzerTest(shared_test_lib.BaseTestCase):
     path_spec = os_path_spec.OSPathSpec(location=test_file)
 
     expected_type_indicators = [definitions.TYPE_INDICATOR_ZIP]
+    type_indicators = analyzer.Analyzer.GetArchiveTypeIndicators(
+        path_spec)
+    self.assertEqual(type_indicators, expected_type_indicators)
+
+  def testGetArchiveTypeIndicatorsSevenZip(self):
+    """Tests the GetArchiveTypeIndicators function on a 7z file."""
+    file_descriptor, test_file = tempfile.mkstemp(suffix='.7z')
+    os.close(file_descriptor)
+    self.addCleanup(os.remove, test_file)
+
+    with open(test_file, 'wb') as file_object:
+      file_object.write(b'7z\xbc\xaf\x27\x1c')
+
+    path_spec = os_path_spec.OSPathSpec(location=test_file)
+
+    expected_type_indicators = [definitions.TYPE_INDICATOR_SEVENZIP]
     type_indicators = analyzer.Analyzer.GetArchiveTypeIndicators(
         path_spec)
     self.assertEqual(type_indicators, expected_type_indicators)

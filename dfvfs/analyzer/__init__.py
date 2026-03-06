@@ -21,6 +21,7 @@ from dfvfs.analyzer import modi_analyzer_helper
 from dfvfs.analyzer import ntfs_analyzer_helper
 from dfvfs.analyzer import phdi_analyzer_helper
 from dfvfs.analyzer import qcow_analyzer_helper
+from dfvfs.analyzer import seven_zip_analyzer_helper
 from dfvfs.analyzer import tar_analyzer_helper
 
 try:

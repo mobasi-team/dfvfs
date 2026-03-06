@@ -5,6 +5,7 @@
 import unittest
 
 from dfvfs.path import path_spec
+from dfvfs.path import seven_zip_path_spec
 from dfvfs.path import tar_path_spec
 
 from tests.path import test_lib
@@ -82,6 +83,10 @@ class PathSpecTest(test_lib.PathSpecTestCase):
     self.assertFalse(test_path_spec.IsArchive())
 
     test_path_spec = tar_path_spec.TARPathSpec(
+        location='/', parent=TestPathSpec())
+    self.assertTrue(test_path_spec.IsArchive())
+
+    test_path_spec = seven_zip_path_spec.SevenZipPathSpec(
         location='/', parent=TestPathSpec())
     self.assertTrue(test_path_spec.IsArchive())
 
