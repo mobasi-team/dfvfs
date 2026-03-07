@@ -63,13 +63,26 @@ class OSFile(file_io.FileIO):
         raise errors.MountPointError(
             'Unsupported mount point path specification.')
 
-      mount_path = mount_path_spec.location
-      if mount_path[-1] == os.path.sep:
-        mount_path = mount_path[:-1]
+      mount_path = os.path.normpath(mount_path_spec.location)
 
-      # Cannot use os.path.join() here since location is prefixed with a path
-      # segment separator.
-      location = ''.join([mount_path, location])
+      drive, _ = os.path.splitdrive(location)
+      if drive:
+        raise errors.PathSpecError(
+            'Unsupported mounted path specification location.')
+
+      if not os.path.isabs(location):
+        location = ''.join([os.path.sep, location])
+
+      location = os.path.normpath(location)
+
+      relative_location = location.lstrip(os.path.sep)
+      if os.path.altsep:
+        relative_location = relative_location.lstrip(os.path.altsep)
+
+      if relative_location:
+        location = os.path.join(mount_path, relative_location)
+      else:
+        location = mount_path
 
     if location is None:
       raise errors.PathSpecError('Path specification missing location.')

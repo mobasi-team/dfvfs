@@ -142,4 +142,5 @@ class CSFileEntry(file_entry.FileEntry):
       return True
 
     return cs_helper.CSUnlockLogicalVolume(
-        self._fvde_logical_volume, self.path_spec, resolver.Resolver.key_chain)
+        self._fvde_logical_volume, self.path_spec,
+        resolver.Resolver.GetKeyChain(self._resolver_context))

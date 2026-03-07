@@ -162,4 +162,5 @@ class APFSContainerFileEntry(file_entry.FileEntry):
       return True
 
     return apfs_helper.APFSUnlockVolume(
-        self._fsapfs_volume, self.path_spec, resolver.Resolver.key_chain)
+        self._fsapfs_volume, self.path_spec,
+        resolver.Resolver.GetKeyChain(self._resolver_context))

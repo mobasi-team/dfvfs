@@ -3,6 +3,7 @@
 
 import weakref
 
+from dfvfs.credentials import keychain
 from dfvfs.mount import manager as mount_manager
 
 
@@ -19,6 +20,7 @@ class Context(object):
     self._file_object_cache = weakref.WeakValueDictionary()
     self._file_system_cache = weakref.WeakValueDictionary()
     self._mount_points = {}
+    self.key_chain = keychain.KeyChain()
 
   def _GetFileSystemCacheIdentifier(self, path_spec):
     """Determines the file system cache identifier for the path specification.
@@ -90,6 +92,7 @@ class Context(object):
     """Empties the caches."""
     self._file_object_cache.clear()
     self._file_system_cache.clear()
+    self.key_chain.Empty()
 
   def GetFileObject(self, path_spec):
     """Retrieves a file-like object defined by path specification.

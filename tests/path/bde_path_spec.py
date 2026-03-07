@@ -37,6 +37,20 @@ class BDEPathSpecTest(test_lib.PathSpecTestCase):
 
     self.assertEqual(path_spec.comparable, expected_comparable)
 
+  def testComparableRedactsCredentials(self):
+    """Tests the comparable property redacts credentials."""
+    path_spec = bde_path_spec.BDEPathSpec(
+        parent=self._path_spec, password='secret-password',
+        recovery_password='secret-recovery', startup_key='secret-startup')
+
+    expected_comparable = '\n'.join([
+        'type: TEST',
+        ('type: BDE, password: <redacted>, recovery_password: <redacted>, '
+         'startup_key: <redacted>'),
+        ''])
+
+    self.assertEqual(path_spec.comparable, expected_comparable)
+
 
 if __name__ == '__main__':
   unittest.main()

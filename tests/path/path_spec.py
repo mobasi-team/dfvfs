@@ -14,6 +14,7 @@ from tests.path import test_lib
 class TestPathSpec(path_spec.PathSpec):
   """Path specification for testing."""
 
+  _SENSITIVE_ATTRIBUTES = frozenset(['secret_attribute'])
   TYPE_INDICATOR = 'test'
 
   def __init__(self, parent=None, **kwargs):
@@ -24,6 +25,7 @@ class TestPathSpec(path_spec.PathSpec):
     """
     super(TestPathSpec, self).__init__(parent=parent, **kwargs)
     self.attribute = 'MyAttribute'
+    self.secret_attribute = 'MySecret'
 
 
 class PathSpecTest(test_lib.PathSpecTestCase):
@@ -64,6 +66,15 @@ class PathSpecTest(test_lib.PathSpecTestCase):
 
     test_dict = test_path_spec.CopyToDict()
     self.assertEqual(test_dict, {'attribute': 'MyAttribute'})
+
+  def testCopyToDictWithSensitiveAttributes(self):
+    """Tests CopyToDict with sensitive attributes included."""
+    test_path_spec = TestPathSpec()
+
+    test_dict = test_path_spec.CopyToDict(include_sensitive=True)
+    self.assertEqual(test_dict, {
+        'attribute': 'MyAttribute',
+        'secret_attribute': 'MySecret'})
 
   def testHasParent(self):
     """Tests the HasParent function."""

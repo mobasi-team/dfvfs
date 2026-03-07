@@ -104,6 +104,32 @@ class ContextTest(shared_test_lib.BaseTestCase):
     finally:
       resolver_context.DeregisterMountPoint('C')
 
+  def testGetKeyChain(self):
+    """Tests the resolver context specific key chain."""
+    first_resolver_context = context.Context()
+    second_resolver_context = context.Context()
+
+    fake_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_FAKE, location='/test')
+    bde_path_spec = path_spec_factory.Factory.NewPathSpec(
+        definitions.TYPE_INDICATOR_BDE, parent=fake_path_spec)
+
+    first_key_chain = resolver.Resolver.GetKeyChain(
+        resolver_context=first_resolver_context)
+    second_key_chain = resolver.Resolver.GetKeyChain(
+        resolver_context=second_resolver_context)
+
+    first_key_chain.SetCredential(bde_path_spec, 'password', 'TEST')
+
+    self.assertEqual(
+        first_key_chain.GetCredential(bde_path_spec, 'password'), 'TEST')
+    self.assertIsNone(
+        second_key_chain.GetCredential(bde_path_spec, 'password'))
+
+    first_resolver_context.Empty()
+    self.assertIsNone(
+        first_key_chain.GetCredential(bde_path_spec, 'password'))
+
   def testOpenFileObjectOnDirectory(self):
     """Tests mount point resolving on a directory."""
     test_path = self._GetTestFilePath(['testdir_os'])

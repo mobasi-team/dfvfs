@@ -152,7 +152,7 @@ class WindowsPathResolver(object):
       if path_segment == '..':
         # Only allow to traverse back up to the mount point.
         if number_of_expanded_path_segments > 0:
-          _ = expanded_path_segments.pop(0)
+          _ = expanded_path_segments.pop()
           number_of_expanded_path_segments -= 1
           file_entry = file_entry.GetParentFileEntry()
         continue

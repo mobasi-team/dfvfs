@@ -37,6 +37,18 @@ class LUKSDEPathSpecTest(test_lib.PathSpecTestCase):
 
     self.assertEqual(path_spec.comparable, expected_comparable)
 
+  def testComparableRedactsCredentials(self):
+    """Tests the comparable property redacts credentials."""
+    path_spec = luksde_path_spec.LUKSDEPathSpec(
+        parent=self._path_spec, password='secret-password')
+
+    expected_comparable = '\n'.join([
+        'type: TEST',
+        'type: LUKSDE, password: <redacted>',
+        ''])
+
+    self.assertEqual(path_spec.comparable, expected_comparable)
+
 
 if __name__ == '__main__':
   unittest.main()

@@ -16,6 +16,10 @@ class BDEPathSpec(path_spec.PathSpec):
   """
 
   TYPE_INDICATOR = definitions.TYPE_INDICATOR_BDE
+  _SENSITIVE_ATTRIBUTES = frozenset([
+      'password',
+      'recovery_password',
+      'startup_key'])
 
   def __init__(
       self, password=None, parent=None, recovery_password=None,
@@ -47,11 +51,11 @@ class BDEPathSpec(path_spec.PathSpec):
     string_parts = []
 
     if self.password:
-      string_parts.append(f'password: {self.password:s}')
+      string_parts.append('password: <redacted>')
     if self.recovery_password:
-      string_parts.append(f'recovery_password: {self.recovery_password:s}')
+      string_parts.append('recovery_password: <redacted>')
     if self.startup_key:
-      string_parts.append(f'startup_key: {self.startup_key:s}')
+      string_parts.append('startup_key: <redacted>')
 
     return self._GetComparable(sub_comparable_string=', '.join(string_parts))
 

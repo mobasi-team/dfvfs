@@ -81,6 +81,11 @@ class _PathSpecJsonEncoder(json.JSONEncoder):
   # because they are part of the json.JSONEncoder object interface.
   # pylint: disable=invalid-name,method-hidden
 
+  def __init__(self, *args, **kwargs):
+    """Initializes a path specification JSON encoder."""
+    self._include_sensitive = kwargs.pop('include_sensitive', False)
+    super(_PathSpecJsonEncoder, self).__init__(*args, **kwargs)
+
   def default(self, path_spec_object):  # pylint: disable=arguments-renamed
     """Converts a path specification object into a JSON dictionary.
 
@@ -113,22 +118,19 @@ class _PathSpecJsonEncoder(json.JSONEncoder):
       raise TypeError
 
     json_dict = {'__type__': 'PathSpec'}
-    for property_name in path_spec_factory.Factory.PROPERTY_NAMES:
-      property_value = getattr(path_spec_object, property_name, None)
-      if property_value is not None:
-        # Convert row_condition tuple to a list
-        if property_name == 'row_condition':
-          json_dict[property_name] = list(property_value)
-        else:
-          json_dict[property_name] = property_value
+    properties = path_spec_factory.Factory.GetProperties(
+        path_spec_object, include_sensitive=self._include_sensitive)
+    for property_name, property_value in properties.items():
+      # Convert row_condition tuple to a list
+      if property_name == 'row_condition':
+        json_dict[property_name] = list(property_value)
+      else:
+        json_dict[property_name] = property_value
 
     if path_spec_object.HasParent():
       json_dict['parent'] = self.default(path_spec_object.parent)
 
     json_dict['type_indicator'] = path_spec_object.type_indicator
-    location = getattr(path_spec_object, 'location', None)
-    if location:
-      json_dict['location'] = location
 
     return json_dict
 
@@ -150,13 +152,17 @@ class JsonPathSpecSerializer(serializer.PathSpecSerializer):
     return json_decoder.decode(json_string)
 
   @classmethod
-  def WriteSerialized(cls, path_spec_object):  # pylint: disable=arguments-differ,arguments-renamed
+  def WriteSerialized(  # pylint: disable=arguments-differ,arguments-renamed
+      cls, path_spec_object, include_sensitive=False):
     """Writes a path specification to serialized form.
 
     Args:
       path_spec_object (PathSpec): a path specification.
+      include_sensitive (Optional[bool]): True to include sensitive
+          properties.
 
     Returns:
       str: JSON serialized path specification.
     """
-    return json.dumps(path_spec_object, cls=_PathSpecJsonEncoder)
+    json_encoder = _PathSpecJsonEncoder(include_sensitive=include_sensitive)
+    return json_encoder.encode(path_spec_object)

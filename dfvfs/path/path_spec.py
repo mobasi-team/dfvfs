@@ -14,6 +14,7 @@ class PathSpec(object):
   # pylint: disable=missing-raises-doc
 
   _IS_SYSTEM_LEVEL = False
+  _SENSITIVE_ATTRIBUTES = frozenset()
 
   def __init__(self, parent=None, **kwargs):
     """Initializes a path specification.
@@ -67,6 +68,18 @@ class PathSpec(object):
 
     return ''.join(string_parts)
 
+  def _IsSensitiveAttribute(self, attribute_name):
+    """Determines if an attribute contains sensitive information.
+
+    Args:
+      attribute_name (str): attribute name.
+
+    Returns:
+      bool: True if the attribute contains sensitive information.
+    """
+    sensitive_attributes = getattr(self, '_SENSITIVE_ATTRIBUTES', frozenset())
+    return attribute_name in sensitive_attributes
+
   @property
   def comparable(self):
     """str: comparable representation of the path specification."""
@@ -78,7 +91,7 @@ class PathSpec(object):
     # pylint: disable=no-member
     return self.TYPE_INDICATOR
 
-  def CopyToDict(self):
+  def CopyToDict(self, include_sensitive=False):
     """Copies the path specification to a dictionary.
 
     Returns:
@@ -90,7 +103,11 @@ class PathSpec(object):
         continue
 
       if attribute_name == 'parent':
-        attribute_value = attribute_value.CopyToDict()
+        attribute_value = attribute_value.CopyToDict(
+            include_sensitive=include_sensitive)
+
+      elif not include_sensitive and self._IsSensitiveAttribute(attribute_name):
+        continue
 
       path_spec_dict[attribute_name] = attribute_value
 

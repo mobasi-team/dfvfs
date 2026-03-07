@@ -57,14 +57,15 @@ class CSFileSystem(file_system.FileSystem):
       raise errors.PathSpecError(
           'Unsupported path specification without parent.')
 
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
 
     file_object = resolver.Resolver.OpenFileObject(
         self._path_spec.parent, resolver_context=self._resolver_context)
 
     fvde_volume = pyfvde.volume()
 
-    encrypted_root_plist = resolver.Resolver.key_chain.GetCredential(
+    encrypted_root_plist = key_chain.GetCredential(
         self._path_spec, 'encrypted_root_plist')
     if encrypted_root_plist:
       fvde_volume.read_encrypted_root_plist(encrypted_root_plist)

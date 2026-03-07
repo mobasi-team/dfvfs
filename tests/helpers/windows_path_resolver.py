@@ -62,6 +62,13 @@ class WindowsPathResolverTest(shared_test_lib.BaseTestCase):
     path_spec = path_resolver.ResolvePath(windows_path)
     self.assertIsNone(path_spec)
 
+    expected_path = self._GetTestFilePath(['testdir_os', 'file1.txt'])
+
+    windows_path = 'C:\\testdir_os\\subdir1\\..\\file1.txt'
+    path_spec = path_resolver.ResolvePath(windows_path)
+    self.assertIsNotNone(path_spec)
+    self.assertEqual(path_spec.location, expected_path)
+
   def testResolvePathImage(self):
     """Test the resolve path function on a storage media image."""
     path_resolver = windows_path_resolver.WindowsPathResolver(

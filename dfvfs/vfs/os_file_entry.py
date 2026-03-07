@@ -152,6 +152,9 @@ class OSFileEntry(file_entry.FileEntry):
         return self._link
 
       self._link = os.readlink(self._location)
+      if not os.path.isabs(self._link):
+        parent_location = os.path.dirname(self._location)
+        self._link = os.path.join(parent_location, self._link)
       self._link = os.path.abspath(self._link)
 
     return self._link

@@ -55,14 +55,15 @@ class BDEFileSystem(root_only_file_system.RootOnlyFileSystem):
       raise errors.PathSpecError(
           'Unsupported path specification without parent.')
 
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
 
     bde_volume = pybde.volume()
     file_object = resolver.Resolver.OpenFileObject(
         self._path_spec.parent, resolver_context=self._resolver_context)
 
-    bde_helper.BDEOpenVolume(
-        bde_volume, self._path_spec, file_object, resolver.Resolver.key_chain)
+    bde_helper.BDEOpenVolume(bde_volume, self._path_spec, file_object,
+                             key_chain)
 
     self._bde_volume = bde_volume
     self._file_object = file_object

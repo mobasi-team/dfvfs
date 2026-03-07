@@ -28,14 +28,15 @@ class LUKSDEFile(file_object_io.FileObjectIO):
       raise errors.PathSpecError(
           'Unsupported path specification without parent.')
 
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(path_spec)
 
     file_object = resolver.Resolver.OpenFileObject(
         path_spec.parent, resolver_context=self._resolver_context)
     luksde_volume = pyluksde.volume()
 
     luksde_helper.LUKSDEOpenVolume(
-        luksde_volume, path_spec, file_object, resolver.Resolver.key_chain)
+        luksde_volume, path_spec, file_object, key_chain)
     return luksde_volume
 
   @property

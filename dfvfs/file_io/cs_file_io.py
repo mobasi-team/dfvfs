@@ -48,7 +48,8 @@ class CSFile(file_io.FileIO):
       raise errors.PathSpecError(
           'Unable to retrieve volume index from path specification.')
 
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
 
     self._file_system = resolver.Resolver.OpenFileSystem(
         self._path_spec, resolver_context=self._resolver_context)
@@ -64,7 +65,7 @@ class CSFile(file_io.FileIO):
 
     try:
       is_locked = not cs_helper.CSUnlockLogicalVolume(
-          fvde_logical_volume, self._path_spec, resolver.Resolver.key_chain)
+          fvde_logical_volume, self._path_spec, key_chain)
     except IOError as exception:
       raise IOError(f'Unable to unlock volume with error: {exception!s}')
 

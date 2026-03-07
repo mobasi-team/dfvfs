@@ -5,6 +5,7 @@
 import os
 import unittest
 
+from dfvfs.path import bde_path_spec
 from dfvfs.path import os_path_spec
 from dfvfs.path import qcow_path_spec
 from dfvfs.path import tsk_path_spec
@@ -81,6 +82,48 @@ class JsonPathSpecSerializerTest(shared_test_lib.BaseTestCase):
     self.assertEqual(path_spec.location, '/syslog')
     self.assertEqual(path_spec.stored_location, 'syslog')
     self.assertEqual(path_spec.entry_index, 3)
+
+  def testWriteSerializedRedactsSensitiveAttributes(self):
+    """Tests JSON serialization redacts sensitive attributes by default."""
+    test_path_spec = bde_path_spec.BDEPathSpec(
+        parent=self._os_path_spec, password='secret-password',
+        recovery_password='secret-recovery', startup_key='secret-startup')
+
+    serialized_path_spec = serializer.JsonPathSpecSerializer.WriteSerialized(
+        test_path_spec)
+
+    self.assertIsNotNone(serialized_path_spec)
+    self.assertNotIn('secret-password', serialized_path_spec)
+    self.assertNotIn('secret-recovery', serialized_path_spec)
+    self.assertNotIn('secret-startup', serialized_path_spec)
+
+    path_spec = serializer.JsonPathSpecSerializer.ReadSerialized(
+        serialized_path_spec)
+
+    self.assertIsNone(path_spec.password)
+    self.assertIsNone(path_spec.recovery_password)
+    self.assertIsNone(path_spec.startup_key)
+
+  def testWriteSerializedWithSensitiveAttributes(self):
+    """Tests JSON serialization can include sensitive attributes."""
+    test_path_spec = bde_path_spec.BDEPathSpec(
+        parent=self._os_path_spec, password='secret-password',
+        recovery_password='secret-recovery', startup_key='secret-startup')
+
+    serialized_path_spec = serializer.JsonPathSpecSerializer.WriteSerialized(
+        test_path_spec, include_sensitive=True)
+
+    self.assertIsNotNone(serialized_path_spec)
+    self.assertIn('secret-password', serialized_path_spec)
+    self.assertIn('secret-recovery', serialized_path_spec)
+    self.assertIn('secret-startup', serialized_path_spec)
+
+    path_spec = serializer.JsonPathSpecSerializer.ReadSerialized(
+        serialized_path_spec)
+
+    self.assertEqual(path_spec.password, 'secret-password')
+    self.assertEqual(path_spec.recovery_password, 'secret-recovery')
+    self.assertEqual(path_spec.startup_key, 'secret-startup')
 
 
 if __name__ == '__main__':

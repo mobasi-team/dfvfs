@@ -58,11 +58,13 @@ class Factory(object):
       del cls._system_level_type_indicators[type_indicator]
 
   @classmethod
-  def GetProperties(cls, path_spec):
+  def GetProperties(cls, path_spec, include_sensitive=False):
     """Retrieves a dictionary containing the path specification properties.
 
     Args:
       path_spec (PathSpec): path specification.
+      include_sensitive (Optional[bool]): True to include sensitive
+          properties.
 
     Returns:
       dict[str, str]: path specification properties.
@@ -74,7 +76,9 @@ class Factory(object):
 
     for property_name in cls.PROPERTY_NAMES:
       # Note that we do not want to set the properties when not used.
-      if hasattr(path_spec, property_name):
+      if (hasattr(path_spec, property_name) and
+          (include_sensitive or
+           not path_spec._IsSensitiveAttribute(property_name))):
         properties[property_name] = getattr(path_spec, property_name)
 
     return properties

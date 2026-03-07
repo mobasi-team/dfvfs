@@ -53,6 +53,20 @@ class CSPathSpecTest(test_lib.PathSpecTestCase):
 
     self.assertEqual(path_spec.comparable, expected_comparable)
 
+  def testComparableRedactsCredentials(self):
+    """Tests the comparable property redacts credentials."""
+    path_spec = cs_path_spec.CSPathSpec(
+        location='/cs2', parent=self._path_spec, password='secret-password',
+        recovery_password='secret-recovery', volume_index=1)
+
+    expected_comparable = '\n'.join([
+        'type: TEST',
+        ('type: CS, location: /cs2, password: <redacted>, '
+         'recovery_password: <redacted>, volume index: 1'),
+        ''])
+
+    self.assertEqual(path_spec.comparable, expected_comparable)
+
     path_spec = cs_path_spec.CSPathSpec(
         location='/cs2', parent=self._path_spec)
 

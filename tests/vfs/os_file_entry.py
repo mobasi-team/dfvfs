@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """Tests for the operating system file entry implementation."""
 
+import os
+import tempfile
 import unittest
 
 from dfvfs.lib import definitions
@@ -148,6 +150,44 @@ class OSFileEntryTest(shared_test_lib.BaseTestCase):
     self.assertIsNotNone(file_entry)
 
   # TODO: add tests for GetLinkedFileEntry
+
+  def testGetLinkedFileEntryRelativeSymlink(self):
+    """Tests GetLinkedFileEntry for a relative symbolic link."""
+    if not hasattr(os, 'symlink'):
+      self.skipTest('missing symbolic link support')
+
+    with tempfile.TemporaryDirectory() as temporary_directory:
+      sub_directory = os.path.join(temporary_directory, 'subdir')
+      os.mkdir(sub_directory)
+
+      target_path = os.path.join(sub_directory, 'target.txt')
+      with open(target_path, 'w', encoding='utf-8') as file_object:
+        file_object.write('target')
+
+      link_path = os.path.join(sub_directory, 'link.txt')
+
+      try:
+        os.symlink('target.txt', link_path)
+      except (NotImplementedError, OSError) as exception:
+        self.skipTest(f'symbolic links not supported: {exception!s}')
+
+      path_spec = path_spec_factory.Factory.NewPathSpec(
+          definitions.TYPE_INDICATOR_OS, location=temporary_directory)
+      file_system = os_file_system.OSFileSystem(
+          self._resolver_context, path_spec)
+      file_system.Open()
+
+      path_spec = path_spec_factory.Factory.NewPathSpec(
+          definitions.TYPE_INDICATOR_OS, location=link_path)
+      file_entry = file_system.GetFileEntryByPathSpec(path_spec)
+      self.assertIsNotNone(file_entry)
+
+      linked_file_entry = file_entry.GetLinkedFileEntry()
+
+      self.assertIsNotNone(linked_file_entry)
+      self.assertEqual(
+          linked_file_entry.path_spec.location, os.path.abspath(target_path))
+      self.assertEqual(linked_file_entry.name, 'target.txt')
 
   def testGetParentFileEntry(self):
     """Tests the GetParentFileEntry function."""

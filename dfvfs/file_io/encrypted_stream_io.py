@@ -56,10 +56,11 @@ class EncryptedStream(file_io.FileIO):
       IOError: if the decrypter cannot be initialized.
       OSError: if the decrypter cannot be initialized.
     """
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
 
     try:
-      credentials = resolver.Resolver.key_chain.GetCredentials(self._path_spec)
+      credentials = key_chain.GetCredentials(self._path_spec)
       return encryption_manager.EncryptionManager.GetDecrypter(
           self._encryption_method, **credentials)
     except ValueError as exception:

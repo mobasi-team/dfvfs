@@ -67,4 +67,5 @@ class BDEFileEntry(root_only_file_entry.RootOnlyFileEntry):
       bool: True if the file entry was unlocked.
     """
     return bde_helper.BDEUnlockVolume(
-        self._bde_volume, self.path_spec, resolver.Resolver.key_chain)
+        self._bde_volume, self.path_spec,
+        resolver.Resolver.GetKeyChain(self._resolver_context))

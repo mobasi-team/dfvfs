@@ -14,6 +14,7 @@ class LUKSDEPathSpec(path_spec.PathSpec):
   """
 
   TYPE_INDICATOR = definitions.TYPE_INDICATOR_LUKSDE
+  _SENSITIVE_ATTRIBUTES = frozenset(['password'])
 
   def __init__(self, password=None, parent=None, **kwargs):
     """Initializes a path specification.
@@ -39,7 +40,7 @@ class LUKSDEPathSpec(path_spec.PathSpec):
     string_parts = []
 
     if self.password:
-      string_parts.append(f'password: {self.password:s}')
+      string_parts.append('password: <redacted>')
 
     return self._GetComparable(sub_comparable_string=', '.join(string_parts))
 

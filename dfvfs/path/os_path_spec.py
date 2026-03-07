@@ -43,6 +43,13 @@ class OSPathSpec(location_path_spec.LocationPathSpec):
       raise ValueError(
           f'Unsupported parent type indicator: {parent.type_indicator:s}.')
 
+    else:
+      drive, _ = os.path.splitdrive(location)
+      if drive or not os.path.isabs(location):
+        raise ValueError('Mounted path location must be absolute and rooted.')
+
+      location = os.path.normpath(location)
+
     super(OSPathSpec, self).__init__(location=location, parent=parent, **kwargs)
 
 

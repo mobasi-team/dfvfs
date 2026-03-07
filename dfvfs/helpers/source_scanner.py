@@ -979,8 +979,8 @@ class SourceScanner(object):
     if not scan_context.IsLockedScanNode(path_spec):
       raise KeyError('Scan node is not locked.')
 
-    resolver.Resolver.key_chain.SetCredential(
-        path_spec, credential_identifier, credential_data)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.SetCredential(path_spec, credential_identifier, credential_data)
 
     if path_spec.type_indicator == definitions.TYPE_INDICATOR_APFS_CONTAINER:
       # Currently pyfsapfs does not support reading from a volume as a device.
@@ -991,7 +991,7 @@ class SourceScanner(object):
 
       try:
         is_locked = not apfs_helper.APFSUnlockVolume(
-            fsapfs_volume, path_spec, resolver.Resolver.key_chain)
+            fsapfs_volume, path_spec, key_chain)
       except IOError as exception:
         raise errors.BackEndError(
             f'Unable to unlock APFS volume with error: {exception!s}')

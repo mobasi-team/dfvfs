@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """The path specification resolver."""
 
-from dfvfs.credentials import keychain
 from dfvfs.lib import definitions
 from dfvfs.lib import errors
 from dfvfs.path import path_spec
@@ -14,7 +13,23 @@ class Resolver(object):
   _resolver_context = context.Context()
   _resolver_helpers_manager = None
 
-  key_chain = keychain.KeyChain()
+  key_chain = _resolver_context.key_chain
+
+  @classmethod
+  def GetKeyChain(cls, resolver_context=None):
+    """Retrieves the key chain for the resolver context.
+
+    Args:
+      resolver_context (Optional[Context]): resolver context, where None
+          represents the built in context which is not multi process safe.
+
+    Returns:
+      KeyChain: key chain.
+    """
+    if resolver_context is None:
+      resolver_context = cls._resolver_context
+
+    return resolver_context.key_chain
 
   @classmethod
   def _GetResolverHelper(cls, type_indicator):

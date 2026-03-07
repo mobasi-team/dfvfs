@@ -49,7 +49,8 @@ class EncryptedStreamFileSystem(root_only_file_system.RootOnlyFileSystem):
       raise errors.PathSpecError(
           'Unsupported path specification without parent.')
 
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
 
     encryption_method = getattr(self._path_spec, 'encryption_method', None)
     if not encryption_method:

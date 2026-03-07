@@ -59,4 +59,5 @@ class LUKSDEFileEntry(root_only_file_entry.RootOnlyFileEntry):
       bool: True if the file entry was unlocked.
     """
     return luksde_helper.LUKSDEUnlockVolume(
-        self._luksde_volume, self.path_spec, resolver.Resolver.key_chain)
+        self._luksde_volume, self.path_spec,
+        resolver.Resolver.GetKeyChain(self._resolver_context))

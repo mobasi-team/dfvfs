@@ -55,15 +55,15 @@ class LUKSDEFileSystem(root_only_file_system.RootOnlyFileSystem):
       raise errors.PathSpecError(
           'Unsupported path specification without parent.')
 
-    resolver.Resolver.key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
+    key_chain.ExtractCredentialsFromPathSpec(self._path_spec)
 
     luksde_volume = pyluksde.volume()
     file_object = resolver.Resolver.OpenFileObject(
         self._path_spec.parent, resolver_context=self._resolver_context)
 
     luksde_helper.LUKSDEOpenVolume(
-        luksde_volume, self._path_spec, file_object,
-        resolver.Resolver.key_chain)
+        luksde_volume, self._path_spec, file_object, key_chain)
 
     self._luksde_volume = luksde_volume
     self._file_object = file_object

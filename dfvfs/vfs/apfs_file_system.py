@@ -65,9 +65,10 @@ class APFSFileSystem(file_system.FileSystem):
     if not fsapfs_volume:
       raise IOError('Unable to retrieve APFS volume')
 
+    key_chain = resolver.Resolver.GetKeyChain(self._resolver_context)
     try:
       is_locked = not apfs_helper.APFSUnlockVolume(
-          fsapfs_volume, self._path_spec.parent, resolver.Resolver.key_chain)
+          fsapfs_volume, self._path_spec.parent, key_chain)
     except IOError as exception:
       raise IOError(f'Unable to unlock volume with error: {exception!s}')
 

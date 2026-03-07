@@ -18,6 +18,9 @@ class CSPathSpec(path_spec.PathSpec):
   """
 
   TYPE_INDICATOR = definitions.TYPE_INDICATOR_CS
+  _SENSITIVE_ATTRIBUTES = frozenset([
+      'password',
+      'recovery_password'])
 
   def __init__(
       self, encrypted_root_plist=None, location=None, password=None,
@@ -59,9 +62,9 @@ class CSPathSpec(path_spec.PathSpec):
     if self.location is not None:
       string_parts.append(f'location: {self.location:s}')
     if self.password:
-      string_parts.append(f'password: {self.password:s}')
+      string_parts.append('password: <redacted>')
     if self.recovery_password:
-      string_parts.append(f'recovery_password: {self.recovery_password:s}')
+      string_parts.append('recovery_password: <redacted>')
     if self.volume_index is not None:
       string_parts.append(f'volume index: {self.volume_index:d}')
 

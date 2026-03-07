@@ -19,6 +19,9 @@ class EncryptedStreamPathSpec(path_spec.PathSpec):
   """
 
   TYPE_INDICATOR = definitions.TYPE_INDICATOR_ENCRYPTED_STREAM
+  _SENSITIVE_ATTRIBUTES = frozenset([
+      'initialization_vector',
+      'key'])
 
   def __init__(
       self, cipher_mode=None, encryption_method=None,
@@ -58,14 +61,10 @@ class EncryptedStreamPathSpec(path_spec.PathSpec):
       string_parts.append(f'encryption_method: {self.encryption_method:s}')
 
     if self.initialization_vector:
-      initialization_vector = codecs.encode(self.initialization_vector, 'hex')
-      initialization_vector = initialization_vector.decode('ascii')
-      string_parts.append(f'initialization_vector: {initialization_vector:s}')
+      string_parts.append('initialization_vector: <redacted>')
 
     if self.key:
-      key = codecs.encode(self.key, 'hex')
-      key = key.decode('ascii')
-      string_parts.append(f'key: {key:s}')
+      string_parts.append('key: <redacted>')
 
     return self._GetComparable(sub_comparable_string=', '.join(string_parts))
 
